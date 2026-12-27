@@ -327,6 +327,50 @@
     loadError: ""
   };
 
+
+  function safeLink(url) {
+    const u = clean(url);
+    return /^https:\/\//i.test(u) ? u : "";
+  }
+
+  function ecosystemLinks(config) {
+    const c = config || cfg();
+    const list = Array.isArray(c.ecosystem) ? c.ecosystem : [];
+    return list.map(function (item) {
+      item = item || {};
+      return { name: clean(item.name), url: safeLink(item.url), blurb: clean(item.blurb) };
+    }).filter(function (item) { return item.name && item.url; });
+  }
+
+  function ecosystemCardsHtml(config) {
+    return ecosystemLinks(config).map(function (item) {
+      return '<a class="family-card" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">' +
+        "<strong>" + escapeHtml(item.name) + "</strong>" +
+        (item.blurb ? "<span>" + escapeHtml(item.blurb) + "</span>" : "") +
+        "</a>";
+    }).join("");
+  }
+
+  function ecosystemChipsHtml(config) {
+    return ecosystemLinks(config).map(function (item) {
+      return '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">' + escapeHtml(item.name) + "</a>";
+    }).join("");
+  }
+
+  function renderEcosystem() {
+    const cards = ecosystemCardsHtml(cfg());
+    const section = $("familySection");
+    if (section && $("familyGrid")) {
+      $("familyGrid").innerHTML = cards;
+      section.hidden = !cards;
+    }
+    const co = $("checkoutFamily");
+    if (co && $("checkoutFamilyLinks")) {
+      $("checkoutFamilyLinks").innerHTML = ecosystemChipsHtml(cfg());
+      co.hidden = !cards;
+    }
+  }
+
   function $(id) { return document.getElementById(id); }
 
   function toast(msg) {
@@ -687,6 +731,7 @@
   function initUI() {
     if (!$("grid")) return;
     applyBranding();
+    renderEcosystem();
     state.cart = loadCart();
     bind();
     loadInventory();
@@ -710,6 +755,9 @@
     isSample: isSample,
     defaultPayTab: defaultPayTab,
     placeholderSvg: placeholderSvg,
-    initUI: initUI
+    initUI: initUI,
+    ecosystemLinks: ecosystemLinks,
+    ecosystemCardsHtml: ecosystemCardsHtml,
+    ecosystemChipsHtml: ecosystemChipsHtml
   };
 });

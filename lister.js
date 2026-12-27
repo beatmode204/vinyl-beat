@@ -161,7 +161,7 @@
     return m.replace(/\.00$/, "");
   }
 
-  function marketplaceBody(rec) {
+  function marketplaceBody(rec, opts) {
     const producer = clean(rec.producer_note);
     const lines = [
       "Price: " + priceText(rec.price) + " CAD",
@@ -183,10 +183,11 @@
       TAGLINE,
       SIGNATURE + " Message Vinyl Beat to claim or bundle!"
     );
+    appendPromo(lines, opts);
     return lines.join("\n");
   }
 
-  function pagePost(rec) {
+  function pagePost(rec, opts) {
     const producer = clean(rec.producer_note);
     const lines = [
       recordHeadline(rec),
@@ -210,11 +211,12 @@
       SIGNATURE,
       TRUST
     );
+    appendPromo(lines, opts);
     return lines.join("\n");
   }
 
-  function singleMarketplacePost(rec) {
-    return "TITLE:\n" + marketplaceTitle(rec) + "\n\nDESCRIPTION:\n" + marketplaceBody(rec);
+  function singleMarketplacePost(rec, opts) {
+    return "TITLE:\n" + marketplaceTitle(rec) + "\n\nDESCRIPTION:\n" + marketplaceBody(rec, opts);
   }
 
   function crateLine(rec, index) {
@@ -255,8 +257,86 @@
         "",
         SIGNATURE + " Follow the Vinyl Beat Facebook Page for weekly drops!"
       );
+      appendPromo(lines, options);
       return lines.join("\n");
     }).join("\n\n----------\n\n");
+  }
+
+
+  const DEFAULT_PROMO_LINE = "More from Beat Mode: free Spatial Studio at spatial.beatmode.ca and Canadian music education at beatmode.ca";
+  const DEFAULT_STORE_URL = "https://beatmode204.github.io/vinyl-beat/";
+
+  function siteConfig() {
+    return (typeof window !== "undefined" && window.VINYL_BEAT_CONFIG) || {};
+  }
+
+  function crossPromoLine(config) {
+    const c = config || siteConfig();
+    return clean(c.crossPromoLine) || DEFAULT_PROMO_LINE;
+  }
+
+  // opts.crossPromo === true appends the one-line Beat Mode plug.
+  function appendPromo(lines, opts) {
+    if (!opts || opts.crossPromo !== true) return lines;
+    const line = crossPromoLine(opts.config);
+    if (line) lines.push("", line);
+    return lines;
+  }
+
+  function displayUrl(url) {
+    return clean(url).replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
+  }
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function findEco(config, pattern) {
+    const list = Array.isArray(config.ecosystem) ? config.ecosystem : [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i] || {};
+      if (pattern.test(clean(item.url)) && /^https:\/\//i.test(clean(item.url))) return clean(item.url);
+    }
+    return "";
+  }
+
+  // Links printed on each mailer slip, pulled from config.js (only https links).
+  function mailerLinks(config) {
+    const c = config || siteConfig();
+    const out = [];
+    const shop = /^https:\/\//i.test(clean(c.storefrontUrl)) ? clean(c.storefrontUrl) : DEFAULT_STORE_URL;
+    out.push({ label: "Shop", url: shop });
+    const fb = /^https:\/\//i.test(clean(c.facebookPageUrl)) ? clean(c.facebookPageUrl) : findEco(c, /facebook\.com/i);
+    if (fb) out.push({ label: "Facebook", url: fb });
+    const edu = findEco(c, /beatmode\.ca\/edu/i) || findEco(c, /^https:\/\/(www\.)?beatmode\.ca\/?$/i);
+    if (edu) out.push({ label: "BeatMode.ca", url: edu });
+    const spatial = findEco(c, /spatial\.beatmode\.ca/i);
+    if (spatial) out.push({ label: "Spatial Studio", url: spatial });
+    const x = findEco(c, /x\.com\/BeatModeHQ/i);
+    if (x) out.push({ label: "X", url: x });
+    return out;
+  }
+
+  function mailerSlipHtml(config) {
+    const links = mailerLinks(config).map(function (l) {
+      return "<li><strong>" + escHtml(l.label) + "</strong>" + escHtml(displayUrl(l.url)) + "</li>";
+    }).join("");
+    return '<div class="slip">' +
+      '<p class="slip-brand">VINYL Beat</p>' +
+      '<p class="slip-tag">' + escHtml(TAGLINE) + "</p>" +
+      '<p class="slip-thanks">Thank you for digging with Vinyl Beat! Your record was hand-inspected, graded honestly, and packed disc-outside-jacket for the trip.</p>' +
+      '<p class="slip-from">From Big G (Beat Mode Productions &middot; Winnipeg, MB)</p>' +
+      "<ul>" + links + "</ul>" +
+      '<p class="slip-foot">Follow Vinyl Beat for weekly crate drops. Tell a friend who digs.</p>' +
+      "</div>";
+  }
+
+  function mailerSheetHtml(config, count) {
+    const n = count || 4;
+    let html = "";
+    for (let i = 0; i < n; i++) html += mailerSlipHtml(config);
+    return html;
   }
 
   function csvEscape(value) {
@@ -673,8 +753,8 @@
   function renderOutputs() {
     const rec = readForm();
     $("outTitle").textContent = marketplaceTitle(rec);
-    $("outBody").textContent = marketplaceBody(rec);
-    $("outPage").textContent = pagePost(rec);
+    $("outBody").textContent = marketplaceBody(rec, { crossPromo: promoOn("market") });
+    $("outPage").textContent = pagePost(rec, { crossPromo: promoOn("page") });
     renderPayout(rec.price);
     updateTierHint();
   }
@@ -931,7 +1011,7 @@
       copyBtn.type = "button";
       copyBtn.className = "btn small";
       copyBtn.textContent = "Copy Single Marketplace Post";
-      copyBtn.addEventListener("click", function () { copyText(singleMarketplacePost(rec), "Copied " + rec.sku); });
+      copyBtn.addEventListener("click", function () { copyText(singleMarketplacePost(rec, { crossPromo: promoOn("market") }), "Copied " + rec.sku); });
       const rm = document.createElement("button");
       rm.type = "button";
       rm.className = "btn small ghost";
@@ -997,6 +1077,19 @@
     });
   }
 
+
+  function promoOn(kind) {
+    const el = $(kind === "market" ? "promoMarket" : "promoPage");
+    if (!el) return kind !== "market";
+    return !!el.checked;
+  }
+
+  function printMailerSlips() {
+    const sheet = $("mailerSheet");
+    if (sheet) sheet.innerHTML = mailerSheetHtml(siteConfig(), 4);
+    window.print();
+  }
+
   function initUI() {
     if (!$("price")) return;
     state.queue = loadQueue();
@@ -1035,15 +1128,19 @@
     $("applyPasteBtn").addEventListener("click", applyPaste);
 
     $("copyTitleBtn").addEventListener("click", function () { copyText(marketplaceTitle(readForm()), "Title copied"); });
-    $("copyBodyBtn").addEventListener("click", function () { copyText(marketplaceBody(readForm()), "Description copied"); });
-    $("copyAllBtn").addEventListener("click", function () { copyText(singleMarketplacePost(readForm()), "Title and description copied"); });
-    $("copyPageBtn").addEventListener("click", function () { copyText(pagePost(readForm()), "Page post copied"); });
+    $("copyBodyBtn").addEventListener("click", function () { copyText(marketplaceBody(readForm(), { crossPromo: promoOn("market") }), "Description copied"); });
+    $("copyAllBtn").addEventListener("click", function () { copyText(singleMarketplacePost(readForm(), { crossPromo: promoOn("market") }), "Title and description copied"); });
+    $("copyPageBtn").addEventListener("click", function () { copyText(pagePost(readForm(), { crossPromo: promoOn("page") }), "Page post copied"); });
+    ["promoPage", "promoMarket"].forEach(function (id) {
+      if ($(id)) $(id).addEventListener("change", renderOutputs);
+    });
+    if ($("printMailerBtn")) $("printMailerBtn").addEventListener("click", printMailerSlips);
 
     $("saveQueueBtn").addEventListener("click", saveToQueue);
     $("nextBtn").addEventListener("click", nextRecord);
     $("copyCrateBtn").addEventListener("click", function () {
       if (!state.queue.length) { toast("Queue is empty"); return; }
-      copyText(crateDropPost(state.queue), state.queue.length > 40 ? "Copied crate drops, split every 40 records" : "Crate drop copied");
+      copyText(crateDropPost(state.queue, { crossPromo: promoOn("page") }), state.queue.length > 40 ? "Copied crate drops, split every 40 records" : "Crate drop copied");
     });
     $("downloadCsvBtn").addEventListener("click", downloadCsv);
     $("clearQueueBtn").addEventListener("click", function () {
@@ -1057,6 +1154,8 @@
     });
 
     $("sku").value = nextSku(state.queue);
+    if ($("mailerSheet")) $("mailerSheet").innerHTML = mailerSheetHtml(siteConfig(), 4);
+    if ($("promoPreview")) $("promoPreview").textContent = "Line added: " + crossPromoLine();
     renderQueue();
     renderOutputs();
   }
@@ -1079,6 +1178,10 @@
     pagePost: pagePost,
     singleMarketplacePost: singleMarketplacePost,
     crateDropPost: crateDropPost,
+    crossPromoLine: crossPromoLine,
+    mailerLinks: mailerLinks,
+    mailerSlipHtml: mailerSlipHtml,
+    mailerSheetHtml: mailerSheetHtml,
     csvEscape: csvEscape,
     batchCsv: batchCsv,
     recordToCsvValues: recordToCsvValues,

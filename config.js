@@ -29,5 +29,22 @@ window.VINYL_BEAT_CONFIG = {
 
   // Buyer-facing shipping charges in CAD. Planning defaults, not live carrier quotes.
   // extraLpCanada is added for each additional LP in the same order.
-  shipping: { pickup: 0, canada: 22, usa: 25, intl: 60, extraLpCanada: 3 }
+  shipping: { pickup: 0, canada: 22, usa: 25, intl: 60, extraLpCanada: 3 },
+  // Beat Mode family links shown in the "Part of the Beat Mode Family" strip,
+  // the checkout "Explore Beat Mode" footer, and the printable mailer insert slips.
+  // Only include links you have checked are live. Remove an entry to hide it.
+  ecosystem: [
+    { name: "BeatMode.ca", url: "https://beatmode.ca/", blurb: "Beat Mode Canada: student-made Canadian music and classroom tools." },
+    { name: "Beat Mode Edu", url: "https://beatmode.ca/edu", blurb: "Free music education ideas and tools for Canadian classrooms." },
+    { name: "Spatial Studio", url: "https://spatial.beatmode.ca/", blurb: "Free in-browser spatial and translation studio for producers." },
+    { name: "Spatial Studio v2.0 Offline Pro", url: "https://beatmode.gumroad.com/l/nqqcqa", blurb: "The offline Pro edition of Spatial Studio on Gumroad." },
+    { name: "@BeatModeHQ on X", url: "https://x.com/BeatModeHQ", blurb: "Follow Beat Mode Canada for beats, drops, and studio news." },
+    { name: "Vinyl Beat on Facebook", url: "https://www.facebook.com/beatmode204/", blurb: "Weekly crate drops and claims on the Vinyl Beat Facebook Page." }
+  ],
+
+  // One-line Beat Mode plug the Seller Lister can add to posts.
+  crossPromoLine: "More from Beat Mode: free Spatial Studio at spatial.beatmode.ca and Canadian music education at beatmode.ca",
+
+  // Public shop address printed on the mailer insert slips.
+  storefrontUrl: "https://beatmode204.github.io/vinyl-beat/"
 };

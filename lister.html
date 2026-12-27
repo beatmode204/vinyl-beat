@@ -164,6 +164,13 @@
           <h2>3. Copy or Queue</h2>
           <p class="muted">Copy the Marketplace title and description, or save the record to the batch queue.</p>
         </div>
+        <fieldset class="promo-opts" id="promoOpts">
+          <legend>Beat Mode cross-promo line</legend>
+          <label class="check"><input type="checkbox" id="promoPage" checked> Add to Vinyl Beat Page posts and crate drops (on by default)</label>
+          <label class="check"><input type="checkbox" id="promoMarket"> Add to Marketplace posts (off by default, keeps Marketplace clean)</label>
+          <p class="hint" id="promoPreview"></p>
+        </fieldset>
+
         <div class="tabs" role="tablist" aria-label="Output">
           <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="market">Marketplace</button>
           <button type="button" class="tab" role="tab" aria-selected="false" data-tab="page">Vinyl Beat Page</button>
@@ -217,14 +224,26 @@
         </div>
         <div id="queueList" class="queue"></div>
       </div>
+
+      <div class="card" id="mailerCard">
+        <div class="card-head">
+          <h2>Mailer insert slips</h2>
+          <p class="muted">Print 4 thank-you slips per letter page, cut along the dashed lines, and drop one in every vinyl shipment. Each slip points buyers to the shop, the Facebook Page, BeatMode.ca, and Spatial Studio.</p>
+        </div>
+        <button type="button" class="btn primary wide" id="printMailerBtn">Print 4-Up Mailer Insert Slips</button>
+        <p class="hint">In the print dialog choose Letter paper and turn on background graphics if you want the gold accents.</p>
+      </div>
     </section>
   </main>
+
+  <div id="mailerSheet" class="mailer-sheet" aria-hidden="true"></div>
 
   <footer class="foot">
     <p>Rare Vinyl. Worldwide Crates.</p>
     <p>Curated by Big G — Vinyl Beat / Beat Mode Productions (Winnipeg, MB).</p>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="config.js"></script>
   <script src="lister.js"></script>
 </body>
 </html>
