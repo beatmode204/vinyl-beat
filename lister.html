@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f12">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Vinyl Beat seller lister. Snap front and back photos, enter the asking price, and copy Marketplace-ready text.">
+  <title>Seller Lister — VINYL Beat</title>
+  <link rel="stylesheet" href="lister.css">
+  <style>
+    .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; padding: 0; list-style: none; }
+    .steps li { border: 1px solid #3a3a42; border-radius: 999px; padding: 6px 10px; color: #fbbf24; font-size: 0.85rem; }
+    .backshop { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="disc" aria-hidden="true"><span></span></div>
+      <div>
+        <p class="eyebrow">Seller tool · Vinyl Beat / Beat Mode Productions · Winnipeg, MB</p>
+        <h1>VINYL Beat Lister</h1>
+        <p class="tagline">Rare Vinyl. Worldwide Crates.</p>
+      </div>
+    </div>
+    <p class="sig">Curated by Big G — Vinyl Beat / Beat Mode Productions (Winnipeg, MB). <a class="backshop" href="./index.html">Back to the shop</a></p>
+    <ol class="steps">
+      <li>1. Snap Photos &amp; Price</li>
+      <li>2. Auto-Label</li>
+      <li>3. Copy or Queue</li>
+    </ol>
+  </header>
+
+  <main class="layout">
+    <section class="col input-col" aria-label="Record input">
+      <div class="card">
+        <div class="card-head">
+          <h2>1. Snap Photos &amp; Price</h2>
+          <p class="muted">Front and back. Photos shrink on this phone to about 1024px JPEG. Asking price is the only required field.</p>
+        </div>
+        <div class="photos">
+          <div class="drop" id="frontZone" role="button" tabindex="0" aria-label="Add front cover photo">
+            <input id="frontInput" type="file" accept="image/*" capture="environment" hidden>
+            <img id="frontPreview" alt="Front cover preview" hidden>
+            <strong>Front cover</strong>
+            <span id="frontMeta">Tap to take or choose a photo</span>
+          </div>
+          <div class="drop" id="backZone" role="button" tabindex="0" aria-label="Add back cover photo">
+            <input id="backInput" type="file" accept="image/*" capture="environment" hidden>
+            <img id="backPreview" alt="Back cover preview" hidden>
+            <strong>Back cover</strong>
+            <span id="backMeta">Tap to take or choose a photo</span>
+          </div>
+        </div>
+        <label for="price">Asking price (CAD)</label>
+        <input id="price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="25">
+        <div class="row3">
+          <div>
+            <label for="crate">Crate #</label>
+            <input id="crate" placeholder="C-001" autocomplete="off">
+          </div>
+          <div>
+            <label for="tier">Tier</label>
+            <select id="tier">
+              <option value="auto">Auto from price</option>
+              <option value="A">A · $40+</option>
+              <option value="B">B · $15–$39.99</option>
+              <option value="C">C · under $15</option>
+            </select>
+          </div>
+          <div>
+            <label for="sku">Next SKU</label>
+            <input id="sku" readonly>
+          </div>
+        </div>
+        <p class="hint" id="tierHint"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>2. Auto-Label</h2>
+          <p class="muted">Use your own vision key, or the free paste mode with no key. Then check the fields.</p>
+        </div>
+
+        <details class="settings">
+          <summary>Vision API settings (optional)</summary>
+          <label for="provider">Provider</label>
+          <select id="provider">
+            <option value="gemini">Google Gemini (free tier available)</option>
+            <option value="xai">xAI Grok Vision</option>
+            <option value="custom">OpenAI-compatible custom endpoint</option>
+          </select>
+          <label for="model">Model</label>
+          <input id="model" list="modelList" value="gemini-2.5-flash" autocomplete="off">
+          <datalist id="modelList">
+            <option value="gemini-2.5-flash"></option>
+            <option value="grok-2-vision-1212"></option>
+          </datalist>
+          <div id="customEndpointWrap" hidden>
+            <label for="endpoint">Custom endpoint URL</label>
+            <input id="endpoint" placeholder="https://your-worker.example/v1/chat/completions" autocomplete="off">
+          </div>
+          <label for="apiKey">Your API key</label>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your own key — stays on this device">
+          <label class="check"><input id="rememberKey" type="checkbox"> Remember this key on this device only</label>
+          <div class="btnrow">
+            <button type="button" class="btn ghost" id="saveKeyBtn">Save settings</button>
+            <button type="button" class="btn ghost" id="forgetKeyBtn">Forget key</button>
+          </div>
+        </details>
+
+        <button type="button" class="btn primary wide" id="analyzeBtn">Analyze Photos &amp; Generate Listing</button>
+        <p class="status" id="aiStatus" role="status"></p>
+
+        <div class="paste">
+          <h3>Free paste mode — no API key</h3>
+          <p class="muted">Copy the prompt, send it with the front and back photos, then paste the reply here.</p>
+          <button type="button" class="btn wide" id="copyPromptBtn">Copy Vision Prompt</button>
+          <label for="pasteBox">Paste AI result</label>
+          <textarea id="pasteBox" rows="5" placeholder='{"artist":"...","title":"..."} or Artist: ...' ></textarea>
+          <button type="button" class="btn wide" id="applyPasteBtn">Fill Fields From Paste</button>
+          <p class="status" id="pasteStatus" role="status"></p>
+        </div>
+
+        <label for="artist">Artist</label>
+        <input id="artist" autocomplete="off">
+        <label for="title">Title</label>
+        <input id="title" autocomplete="off">
+        <div class="row2">
+          <div><label for="label">Label</label><input id="label" autocomplete="off"></div>
+          <div><label for="catalog">Catalog #</label><input id="catalog" autocomplete="off"></div>
+        </div>
+        <div class="row2">
+          <div><label for="year">Year</label><input id="year" inputmode="numeric" autocomplete="off"></div>
+          <div><label for="format">Format</label><input id="format" value="LP 12in 33 RPM" autocomplete="off"></div>
+        </div>
+        <div class="row2">
+          <div>
+            <label for="sleeve">Sleeve grade</label>
+            <select id="sleeve">
+              <option value="">Not graded</option>
+              <option>M</option><option>NM</option><option>VG+</option><option>VG</option><option>G+</option><option>G</option><option>P</option>
+            </select>
+          </div>
+          <div>
+            <label for="media">Media grade</label>
+            <select id="media">
+              <option value="">Not graded</option>
+              <option>M</option><option>NM</option><option>VG+</option><option>VG</option><option>G+</option><option>G</option><option>P</option>
+            </select>
+          </div>
+        </div>
+        <label for="notes">Condition notes</label>
+        <textarea id="notes" rows="2" placeholder="Ring wear, corner dings, seam splits…"></textarea>
+        <label for="producer">Producer's note</label>
+        <input id="producer" autocomplete="off" placeholder="Optional one-line hook">
+      </div>
+    </section>
+
+    <section class="col output-col" aria-label="Listing output">
+      <div class="card">
+        <div class="card-head">
+          <h2>3. Copy or Queue</h2>
+          <p class="muted">Copy the Marketplace title and description, or save the record to the batch queue.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Output">
+          <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="market">Marketplace</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-tab="page">Vinyl Beat Page</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-tab="payout">Net payout</button>
+        </div>
+
+        <div data-panel="market">
+          <div class="outblock">
+            <div class="outhead"><h3>Title</h3><button type="button" class="btn small" id="copyTitleBtn">Copy Title</button></div>
+            <pre id="outTitle"></pre>
+          </div>
+          <div class="outblock">
+            <div class="outhead"><h3>Description</h3><button type="button" class="btn small" id="copyBodyBtn">Copy Description</button></div>
+            <pre id="outBody"></pre>
+          </div>
+          <button type="button" class="btn wide" id="copyAllBtn">Copy All</button>
+        </div>
+
+        <div data-panel="page" hidden>
+          <div class="outhead"><h3>Vinyl Beat Facebook Page</h3><button type="button" class="btn small" id="copyPageBtn">Copy Page Post</button></div>
+          <pre id="outPage"></pre>
+        </div>
+
+        <div data-panel="payout" hidden>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Scenario</th><th>Fee</th><th>Net</th><th>Notes</th></tr></thead>
+              <tbody id="payoutBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="shipHint"></p>
+        </div>
+
+        <div class="btnrow">
+          <button type="button" class="btn primary" id="saveQueueBtn">Save to Batch Queue</button>
+          <button type="button" class="btn" id="nextBtn">Next Record</button>
+        </div>
+        <p class="hint">Next Record clears photos, details, and price, and keeps the same Crate #.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head split">
+          <h2>Batch queue</h2>
+          <span class="pill" id="queueCount">0 records</span>
+        </div>
+        <p class="muted">Saved on this device only. Download the CSV and add those rows to the shop inventory.</p>
+        <div class="btnrow wrap">
+          <button type="button" class="btn primary" id="copyCrateBtn">Copy Crate Drop Post</button>
+          <button type="button" class="btn" id="downloadCsvBtn">Download Batch CSV</button>
+          <button type="button" class="btn ghost" id="clearQueueBtn">Clear Queue</button>
+        </div>
+        <div id="queueList" class="queue"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Rare Vinyl. Worldwide Crates.</p>
+    <p>Curated by Big G — Vinyl Beat / Beat Mode Productions (Winnipeg, MB).</p>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="lister.js"></script>
+</body>
+</html>

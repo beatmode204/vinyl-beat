@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f12">
+  <meta name="description" content="VINYL Beat — Rare Vinyl. Worldwide Crates. Curated by Big G, Vinyl Beat / Beat Mode Productions, Winnipeg, MB.">
+  <title>VINYL Beat — Rare Vinyl. Worldwide Crates.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-top">
+      <a class="brand" href="./index.html">
+        <span class="disc" aria-hidden="true"></span>
+        <span>
+          <span class="eyebrow">Vinyl Beat / Beat Mode Productions · <span id="cityLine">Winnipeg, MB, Canada</span></span>
+          <strong id="shopName">VINYL Beat</strong>
+        </span>
+      </a>
+      <nav class="nav">
+        <a id="fbNav" href="https://www.facebook.com/" rel="noopener">Vinyl Beat Page</a>
+        <a class="seller" href="./lister.html">Seller Lister</a>
+        <button type="button" class="btn crate-btn" id="cartOpen">Crate <span id="cartCount">0</span></button>
+      </nav>
+    </div>
+    <h1 id="tagline">Rare Vinyl. Worldwide Crates.</h1>
+    <p class="lede">Hand-picked records from the Beat Mode vault, graded honestly and packed disc-outside-jacket. Pay for any piece with Interac e-Transfer, or PayPal if you are outside Canada.</p>
+    <ul class="trust">
+      <li>Winnipeg Local Pickup · Free</li>
+      <li>Canada Interac e-Transfer · $0 Fees</li>
+      <li>Worldwide Tracked Shipping</li>
+      <li>Goldmine Graded · Packed Disc-Outside-Jacket</li>
+    </ul>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="Search and filters">
+      <label class="search">
+        <span class="sr">Search records</span>
+        <input id="search" type="search" placeholder="Search artist, title, label, catalog #, SKU" autocomplete="off">
+      </label>
+      <div class="filters">
+        <label>Status
+          <select id="statusFilter">
+            <option value="available" selected>Available</option>
+            <option value="all">All</option>
+            <option value="sold">Sold</option>
+          </select>
+        </label>
+        <label>Genre
+          <select id="genreFilter"><option value="">All genres</option></select>
+        </label>
+        <label>Format
+          <select id="formatFilter"><option value="">All formats</option></select>
+        </label>
+        <label>Grade
+          <select id="gradeFilter">
+            <option value="">Any grade</option>
+            <option>M</option><option>NM</option><option>VG+</option><option>VG</option><option>G+</option><option>G</option><option>P</option>
+          </select>
+        </label>
+        <label>Sort
+          <select id="sortFilter">
+            <option value="newest">Newest</option>
+            <option value="price-asc">Price Low–High</option>
+            <option value="price-desc">Price High–Low</option>
+          </select>
+        </label>
+      </div>
+      <p class="count" id="resultCount">Loading records…</p>
+    </section>
+    <section id="grid" class="grid" aria-live="polite"></section>
+  </main>
+
+  <footer class="foot">
+    <p id="footTag">Rare Vinyl. Worldwide Crates.</p>
+    <p>Curated by Big G — Vinyl Beat / Beat Mode Productions (Winnipeg, MB)</p>
+    <p><a id="fbFoot" href="https://www.facebook.com/" rel="noopener">Vinyl Beat on Facebook</a> · <a href="./lister.html">Seller Lister</a></p>
+  </footer>
+
+  <div id="scrim" class="scrim" hidden></div>
+
+  <aside id="cartPanel" class="cart" aria-hidden="true" aria-label="Crate bundle">
+    <div class="cart-head">
+      <h2>Your Crate</h2>
+      <button type="button" class="btn small ghost" id="cartClose">Close</button>
+    </div>
+    <div id="cartItems"></div>
+    <label>Delivery
+      <select id="cartDelivery">
+        <option value="pickup">Winnipeg Local Pickup ($0)</option>
+        <option value="canada" selected>Canada Tracked Shipping</option>
+        <option value="usa">USA Tracked Shipping</option>
+        <option value="intl">Worldwide Tracked Shipping</option>
+      </select>
+    </label>
+    <dl class="totals">
+      <div><dt>Records</dt><dd id="cartSubtotal">$0.00 CAD</dd></div>
+      <div><dt>Shipping</dt><dd id="cartShip">$0.00 CAD</dd></div>
+      <div class="grand"><dt>Total</dt><dd id="cartTotal">$0.00 CAD</dd></div>
+    </dl>
+    <p class="hint" id="cartSave"></p>
+    <button type="button" class="btn primary wide" id="cartCheckout">Checkout crate (one e-Transfer or PayPal)</button>
+  </aside>
+
+  <div id="checkout" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal-card">
+      <div class="cart-head">
+        <h2 id="checkoutTitle">Direct checkout</h2>
+        <button type="button" class="btn small ghost" id="checkoutClose">Close</button>
+      </div>
+      <ul id="checkoutItems" class="colist"></ul>
+      <fieldset class="delivery">
+        <legend>Delivery</legend>
+        <label><input type="radio" name="delivery" value="pickup"> Winnipeg Local Pickup ($0)</label>
+        <label><input type="radio" name="delivery" value="canada" checked> Canada Tracked Shipping</label>
+        <label><input type="radio" name="delivery" value="usa"> USA Tracked Shipping</label>
+        <label><input type="radio" name="delivery" value="intl"> Worldwide Tracked Shipping</label>
+      </fieldset>
+      <dl class="totals">
+        <div><dt>Records</dt><dd id="coSubtotal">$0.00 CAD</dd></div>
+        <div><dt>Shipping</dt><dd id="coShip">$0.00 CAD</dd></div>
+        <div class="grand"><dt>Total</dt><dd id="coTotal">$0.00 CAD</dd></div>
+      </dl>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" id="tabEtransfer" role="tab" aria-selected="true">Interac e-Transfer</button>
+        <button type="button" class="tab" id="tabPaypal" role="tab" aria-selected="false">PayPal</button>
+      </div>
+      <div id="panelEtransfer">
+        <p class="paylead">Canada · $0 fee</p>
+        <dl class="paybox">
+          <div><dt>Amount</dt><dd id="etAmount"></dd></div>
+          <div><dt>Send to</dt><dd id="etEmail"></dd></div>
+          <div><dt>Memo</dt><dd id="etMemo"></dd></div>
+        </dl>
+        <p class="hint" id="etHint"></p>
+        <div class="btnrow">
+          <button type="button" class="btn primary" id="copyEt">Copy e-Transfer Details</button>
+          <button type="button" class="btn" id="copyClaimEt">Copy Claim Message for Facebook</button>
+        </div>
+      </div>
+      <div id="panelPaypal" hidden>
+        <p class="paylead">USA &amp; Worldwide</p>
+        <p>Amount: <strong id="ppAmount"></strong></p>
+        <p class="hint" id="ppHint"></p>
+        <div class="btnrow">
+          <a class="btn primary" id="ppOpen" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
+          <button type="button" class="btn primary" id="ppCopyInvoice">Request PayPal Invoice / Message Vinyl Beat</button>
+          <button type="button" class="btn" id="copyClaimPp">Copy Claim Message for Facebook</button>
+        </div>
+      </div>
+      <p class="hint">Questions? Message <a id="fbLink" href="https://www.facebook.com/" rel="noopener">Vinyl Beat on Facebook</a>. Records ship only after payment clears.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="config.js"></script>
+  <script src="store.js"></script>
+</body>
+</html>
