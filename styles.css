@@ -668,3 +668,12 @@ html[data-theme="light"] .crate-btn { background: #3e291a; color: #fff8ea; borde
   .trust { display: grid; grid-template-columns: 1fr 1fr; }
   .trust li { display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 10px; }
 }
+.flip-cover .new-ribbon {
+  max-width: calc(100% - 12px);
+  box-sizing: border-box;
+  padding-left: 5px;
+  padding-right: 11px;
+  font-size: .56rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
