@@ -183,7 +183,7 @@
       '<div class="opening-actions">' +
       '<a class="btn primary" data-fb-link href="' + fb + '" target="_blank" rel="noopener">Follow on Facebook</a>' +
       '<a class="btn" data-fb-link href="' + fb + '" target="_blank" rel="noopener">Message Wantlist / Early Dibs</a>' +
-      '<a class="btn" href="#sellDonate">Sell or Donate Vinyl</a>' +
+      
       "</div></article>";
   }
 
