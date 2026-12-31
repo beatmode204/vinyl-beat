@@ -923,10 +923,10 @@
     document.title = c.shopName + " — " + c.tagline;
     $("shopName").textContent = c.shopName;
     $("tagline").textContent = c.tagline;
-    $("cityLine").textContent = c.city;
+    if ($("cityLine")) $("cityLine").textContent = c.city;
     $("footTag").textContent = c.tagline;
     const fb = c.facebookPageUrl || "https://www.facebook.com/";
-    $("fbNav").href = fb;
+    if ($("fbNav")) $("fbNav").href = fb;
     $("fbFoot").href = fb;
     Array.prototype.forEach.call(document.querySelectorAll("[data-fb-link]"), function (a) {
       a.href = fb;
