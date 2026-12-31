@@ -22,7 +22,7 @@
     shipping: { pickup: 0, canada: 22, usa: 25, intl: 60, extraLpCanada: 3 }
   };
   const CART_KEY = "vinylbeat.crate.cart.v1";
-  const SIGNATURE = "Big G — Vinyl Beat Vault (Winnipeg, MB)";
+  const SIGNATURE = "Vinyl Beat Vault (Winnipeg, MB)";
 
   function cfg() {
     const raw = (typeof window !== "undefined" && window.VINYL_BEAT_CONFIG) || {};
