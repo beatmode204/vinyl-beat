@@ -704,3 +704,6 @@ html[data-theme="light"] .crate-btn { background: #3e291a; color: #fff8ea; borde
 #grid .grid .price { font-size: 1rem; }
 #grid .grid .actions { grid-template-columns: 1fr !important; gap: 6px; }
 #grid .grid .actions .btn { min-height: 40px; padding: 8px 6px; font-size: .85rem; }
+
+/* Crate Flip removed */
+#crateFlip { display: none !important; }
