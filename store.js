@@ -113,7 +113,8 @@
     "tier": "tier",
     "genre": "genre",
     "image url": "image",
-    "image": "image"
+    "image": "image",
+    "featured": "featured"
   };
 
   function recordsFromCsv(text) {
@@ -133,6 +134,7 @@
         rec[key] = clean(rows[r][idx]);
       });
       rec.price = round2(num(rec.price));
+      rec.crate = ""; // Physical storage locations are private.
       if (!rec.sku && !rec.artist && !rec.title) continue;
       if (!rec.sku) rec.sku = "ROW-" + r;
       out.push(rec);
@@ -595,8 +597,9 @@
   }
 
   function matches(rec) {
-    if (state.status === "available" && statusKind(rec) !== "available") return false;
+    if (state.status === "available" && !inDefaultBrowse(rec)) return false;
     if (state.status === "sold" && statusKind(rec) !== "sold") return false;
+    if (state.status === "in-stock" && statusKind(rec) !== "available") return false;
     if (state.section && normalizeGenre(rec.genre) !== state.section) return false;
     if (state.genre && normalizeGenre(rec.genre) !== state.genre) return false;
     if (state.format && clean(rec.format) !== state.format) return false;
@@ -626,6 +629,32 @@
     return sleeve || media || "";
   }
 
+    function isNewArrival(rec, now) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(clean(rec && rec.dateAdded));
+    if (!m) return false;
+    const added = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(added);
+    if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return false;
+    const n = now ? new Date(now) : new Date();
+    const today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+    const days = Math.round((today - added) / 86400000);
+    return days >= 0 && days <= 14;
+  }
+
+  function featuredRecords(records) {
+    const available = (records || []).filter(function (r) { return statusKind(r) === "available"; });
+    const flagged = available.filter(function (r) { return /^(yes|y|true|1)$/i.test(clean(r.featured)); });
+    return (flagged.length ? flagged : available).slice().sort(function (a, b) {
+      return b.price - a.price || clean(a.sku).localeCompare(clean(b.sku));
+    }).slice(0, flagged.length ? flagged.length : 4);
+  }
+
+  // Keep sold records visible in the default browse view.
+  function inDefaultBrowse(rec) {
+    const s = statusKind(rec);
+    return s === "available" || s === "sold";
+  }
+
   function cardHtml(rec) {
     const img = safeImageUrl(rec.image) || placeholderSvg(rec);
     const inCart = state.cart.indexOf(rec.sku) !== -1;
@@ -639,11 +668,12 @@
       if (!grade || rest.toLowerCase() === grade.toLowerCase() || rest.toLowerCase() === ("good (g)") && grade.toUpperCase() === "G") note = "";
     }
     const gradeLabel = grade ? "Seller grade: " + grade : "Grade on request — message for photos";
-    return '<article class="vcard" data-sku="' + escapeHtml(rec.sku) + '">' +
+    return '<article class="vcard' + (statusKind(rec) === "sold" ? " is-sold" : "") + '" data-sku="' + escapeHtml(rec.sku) + '">' +
       '<button type="button" class="cover" data-zoom="' + escapeHtml(rec.sku) + '" aria-label="View larger cover of ' + escapeHtml((rec.artist || "") + " – " + (rec.title || "")) + '">' +
       '<span class="vinyl" aria-hidden="true"></span>' +
       '<img src="' + escapeHtml(img) + '" alt="' + escapeHtml((rec.artist || "") + " – " + (rec.title || "")) + '">' +
-      (sold ? '<span class="soldtag">' + escapeHtml(statusKind(rec) === "sold" ? "Sold" : "On hold") + "</span>" : "") +
+      (statusKind(rec) === "sold" ? '<span class="sold-stamp"><span>Sold</span></span>' : sold ? '<span class="soldtag">On hold</span>' : "") +
+      (!sold && isNewArrival(rec) ? '<span class="new-ribbon">New Arrival</span>' : "") +
       "</button>" +
       '<div class="vbody">' +
       '<div class="badges"><span class="badge genre-badge">' + escapeHtml(genre) + '</span><span class="badge grade-badge">' + escapeHtml(gradeLabel) + "</span></div>" +
@@ -655,8 +685,8 @@
       '<p class="sku">' + escapeHtml(rec.sku) + "</p>" +
       "</div>" +
       '<div class="actions">' +
-      '<button type="button" class="btn primary" data-buy="' + escapeHtml(rec.sku) + '"' + (sold ? " disabled" : "") + ">Buy Now</button>" +
-      '<button type="button" class="btn" data-cart="' + escapeHtml(rec.sku) + '"' + (sold ? " disabled" : "") + ">" + (inCart ? "In Crate ✓" : "+ Add to Crate") + "</button>" +
+      '<button type="button" class="btn primary" data-buy="' + escapeHtml(rec.sku) + '" ' + (sold ? " disabled" : "") + '>' + (statusKind(rec) === "sold" ? "Sold" : "Buy Now") + '</button>' +
+      '<button type="button" class="btn" data-cart="' + escapeHtml(rec.sku) + '" ' + (sold ? " disabled" : "") + ">" + (inCart ? "In Crate ✓" : "+ Add to Crate") + "</button>" +
       "</div></div></article>";
   }
 
@@ -664,7 +694,8 @@
     const count = records.length;
     const body = count
       ? '<div class="grid">' + records.map(cardHtml).join("") + "</div>"
-      : '<p class="crate-empty">Crate filling up — message your wantlist</p>';
+      : '<div class="crate-empty"><p>Crate filling up — message your wantlist</p>' +
+        '<a class="btn wantlist-btn" href="https://www.facebook.com/beatmode204/" target="_blank" rel="noopener" aria-label="Message your wantlist for ' + escapeHtml(group.name) + ' on Facebook">Message your wantlist</a></div>';
     return '<section class="crate-section' + (count ? "" : " is-empty") + '" id="section-' + escapeHtml(group.slug) + '" data-genre="' + escapeHtml(group.name) + '">' +
       '<header class="crate-divider"><h2>' + escapeHtml(group.name) + '</h2><span>' + count + (count === 1 ? " record" : " records") + "</span></header>" +
       body + "</section>";
@@ -674,8 +705,9 @@
     const nav = $("genreNav");
     if (!nav) return;
     const groups = groupByGenre(state.records.filter(function (rec) {
-      if (state.status === "available") return statusKind(rec) === "available";
+      if (state.status === "available") return inDefaultBrowse(rec);
       if (state.status === "sold") return statusKind(rec) === "sold";
+      if (state.status === "in-stock") return statusKind(rec) === "available";
       return true;
     }));
     const active = state.section || "";
@@ -722,7 +754,66 @@
     grid.innerHTML = shown.map(function (g) { return sectionHtml(g, g.records); }).join("");
   }
 
+  function renderCarousel() {
+    const wrap = $("crateFlip");
+    const track = $("flipTrack");
+    if (!wrap || !track) return;
+    const featured = featuredRecords(state.records);
+    wrap.hidden = !featured.length;
+    track.innerHTML = featured.map(function (rec, i) {
+      const name = escapeHtml((rec.artist || "") + " – " + (rec.title || ""));
+      const img = safeImageUrl(rec.image) || placeholderSvg(rec);
+      return '<article class="flip-slide" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + " of " + featured.length + '" data-sku="' + escapeHtml(rec.sku) + '">' +
+        '<button type="button" class="flip-cover" data-zoom="' + escapeHtml(rec.sku) + '" aria-label="View larger cover of ' + name + '">' +
+        '<span class="flip-vinyl" aria-hidden="true"></span><img src="' + escapeHtml(img) + '" alt="' + name + '">' +
+        (isNewArrival(rec) ? '<span class="new-ribbon">New Arrival</span>' : "") +
+        '</button><div class="flip-info"><div class="flip-text"><span class="flip-genre">' + escapeHtml(normalizeGenre(rec.genre)) + '</span>' +
+        '<h3>' + escapeHtml(rec.artist || "Unknown Artist") + '</h3><p>' + escapeHtml(rec.title || "") + '</p>' +
+        '<p class="flip-grade">' + escapeHtml(sellerGrade(rec) ? "Seller grade: " + sellerGrade(rec) : "Grade on request — message for photos") + '</p></div>' +
+        '<p class="price">' + money(rec.price) + ' <span>CAD</span></p></div>' +
+        '<div class="actions"><button type="button" class="btn primary" data-buy="' + escapeHtml(rec.sku) + '">Buy Now</button>' +
+        '<button type="button" class="btn" data-flip-cart="' + escapeHtml(rec.sku) + '">' + (state.cart.indexOf(rec.sku) !== -1 ? "In Crate ✓" : "+ Add to Crate") + '</button></div>' +
+        '</article>';
+    }).join("");
+    track.scrollLeft = 0;
+    updateCarousel();
+  }
+
+  function updateCarousel() {
+    const track = $("flipTrack");
+    if (!track) return;
+    const prev = $("flipPrev"), next = $("flipNext");
+    if (prev) prev.disabled = track.scrollLeft <= 2;
+    if (next) next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+  }
+
+  function moveCarousel(direction) {
+    const track = $("flipTrack");
+    const slide = track && track.querySelector(".flip-slide");
+    if (!slide) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollBy({ left: direction * (slide.getBoundingClientRect().width + gap), behavior: reduced ? "auto" : "smooth" });
+  }
+
+  function syncFlipCart() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-flip-cart]"), function (btn) {
+      btn.textContent = state.cart.indexOf(btn.getAttribute("data-flip-cart")) !== -1 ? "In Crate ✓" : "+ Add to Crate";
+    });
+  }
+
+  function toggleThemeLabel() {
+    const btn = $("themeToggle");
+    if (!btn) return;
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+    btn.textContent = light ? "◐ Wood mode" : "☀ Light mode";
+    btn.setAttribute("aria-label", light ? "Switch to warm wood mode" : "Switch to light mode");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", light ? "#f6ecd6" : "#3b2718");
+  }
+
   function renderCart() {
+    syncFlipCart();
     const items = cartRecords();
     $("cartCount").textContent = String(items.length);
     const box = $("cartItems");
@@ -757,7 +848,9 @@
   }
 
   function openCheckout(items) {
-    state.checkoutItems = items.slice();
+    const purchasable = items.filter(function (r) { return statusKind(r) === "available"; });
+    if (!purchasable.length) { toast("This record is no longer available"); return; }
+    state.checkoutItems = purchasable;
     const methods = state.delivery || "manitoba";
     state.payTab = defaultPayTab(methods);
     $("checkout").hidden = false;
@@ -852,12 +945,16 @@
       state.loadError = "";
       const known = {};
       state.records.forEach(function (r) { known[r.sku] = true; });
+      state.records.forEach(function (r) { if (statusKind(r) !== "available") known[r.sku] = false; });
       state.cart = state.cart.filter(function (sku) { return known[sku]; });
       saveCart();
     } catch (e) {
       state.records = [];
       state.loadError = "The catalog could not be loaded. If you opened this file directly, serve the folder over http, or check inventoryCsvUrl in config.js.";
     }
+    const grid = $("grid");
+    if (grid) grid.removeAttribute("aria-busy");
+    renderCarousel();
     fillSelect("genreFilter", genreList(cfg()), "All genres");
     fillSelect("formatFilter", uniqueValues("format"), "All formats");
     renderGrid();
@@ -982,9 +1079,29 @@
     $("gradeFilter").addEventListener("change", function () { state.grade = $("gradeFilter").value; renderGrid(); });
     $("sortFilter").addEventListener("change", function () { state.sort = $("sortFilter").value; renderGrid(); });
 
-    $("grid").addEventListener("click", function (e) {
+    toggleThemeLabel();
+    if ($("themeToggle")) $("themeToggle").addEventListener("click", function () {
+      const light = document.documentElement.getAttribute("data-theme") !== "light";
+      if (light) document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.removeAttribute("data-theme");
+      try { localStorage.setItem("vinylbeat.theme", light ? "light" : "wood"); } catch (e) { /* private mode */ }
+      toggleThemeLabel();
+    });
+    if ($("flipTrack")) {
+      $("flipPrev").addEventListener("click", function () { moveCarousel(-1); });
+      $("flipNext").addEventListener("click", function () { moveCarousel(1); });
+      $("flipTrack").addEventListener("scroll", updateCarousel, { passive: true });
+      window.addEventListener("resize", updateCarousel);
+      $("flipTrack").addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          moveCarousel(e.key === "ArrowRight" ? 1 : -1);
+        }
+      });
+    }
+    function recordClick(e) {
       const buy = e.target.closest("[data-buy]");
-      const add = e.target.closest("[data-cart]");
+      const add = e.target.closest("[data-cart], [data-flip-cart]");
       const zoom = e.target.closest("[data-zoom]");
       if (zoom) {
         openLightbox(zoom.getAttribute("data-zoom"));
@@ -992,7 +1109,9 @@
         const rec = findRecord(buy.getAttribute("data-buy"));
         if (rec) openCheckout([rec]);
       } else if (add) {
-        const sku = add.getAttribute("data-cart");
+        const sku = add.getAttribute("data-cart") || add.getAttribute("data-flip-cart");
+        const rec = findRecord(sku);
+        if (!rec || statusKind(rec) !== "available") return;
         const idx = state.cart.indexOf(sku);
         if (idx === -1) { state.cart.push(sku); toast("Added to crate"); }
         else { state.cart.splice(idx, 1); toast("Removed from crate"); }
@@ -1000,7 +1119,9 @@
         renderGrid();
         renderCart();
       }
-    });
+    }
+    $("grid").addEventListener("click", recordClick);
+    if ($("flipTrack")) $("flipTrack").addEventListener("click", recordClick);
 
     $("cartOpen").addEventListener("click", function () { openCart(true); renderCart(); });
     $("cartClose").addEventListener("click", function () { openCart(false); });
@@ -1081,6 +1202,8 @@
     genreSlug: genreSlug,
     normalizeGenre: normalizeGenre,
     sellerGrade: sellerGrade,
+    isNewArrival: isNewArrival,
+    featuredRecords: featuredRecords,
     orderTotals: orderTotals,
     separateShipping: separateShipping,
     referenceMemo: referenceMemo,

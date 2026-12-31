@@ -1,13 +1,13 @@
-SKU,Date Added,Artist,Title,Label,Catalog Number,Year,Format,Sleeve Grade,Media Grade,Condition Notes,Asking Price (CAD),Domestic Ship (CAD),US Ship (CAD),Intl Ship (CAD),Status,Listing URL,Notes,Crate #,Tier,Genre,Image URL
-VB-0001,2026-12-30,Iron Maiden,Powerslave,EMI,,,LP 12in 33 RPM,Mint shape,Mint shape,"First pressing club release with textured cover, mint shape.",120.00,,,,Available,,Seller grade: mint shape. 1st pressing EMI club release / textured cover.,,A,Metal,images/VB-0001.jpg
-VB-0002,2026-12-30,Venom,At War with Satan,Banzai Records,,,LP 12in 33 RPM,Mint,Mint,Mint. Banzai Records Canadian release.,160.00,,,,Available,,Seller grade: mint. Banzai.,,A,Metal,images/VB-0002.jpg
-VB-0003,2026-12-30,Black Sabbath,Vol 4,,,,LP 12in 33 RPM,VG+ to NM,VG+ to NM,Seller grade: VG+ to NM.,25.00,,,,Available,,Seller grade: VG+ to NM.,,B,Metal,images/VB-0003.jpg
-VB-0004,2026-12-30,Rush,Caress of Steel,,,,LP 12in 33 RPM,Mint to NM,Mint to NM,Seller grade: mint to NM.,100.00,,,,Available,,Seller grade: mint to NM.,,A,Classic Rock,images/VB-0004.jpg
-VB-0005,2026-12-30,Rush,Signals,,,,LP 12in 33 RPM,Mint,Mint,Seller grade: mint.,100.00,,,,Available,,Seller grade: mint.,,A,Classic Rock,images/VB-0005.jpg
-VB-0006,2026-12-30,Cyndi Lauper,She's So Unusual,,,,LP 12in 33 RPM,NM to M,NM to M,Seller grade: NM to M.,40.00,,,,Available,,Seller grade: NM to M. Pop.,,A,Other,images/VB-0006.jpg
-VB-0007,2026-12-30,Johnny Cash,Johnny Cash (Sun Records),Sun Records,,,LP 12in 33 RPM,Near Mint,Near Mint,Seller grade: near mint.,50.00,,,,Available,,Seller grade: near mint. Sun Records.,,A,Country,images/VB-0007.jpg
-VB-0008,2026-12-30,Johnny Cash,At San Quentin,,,,LP 12in 33 RPM,,,Grade on request — message for photos,20.00,,,,Available,,No grade given by seller.,,B,Country,images/VB-0008.jpg
-VB-0009,2026-12-30,Elvis Presley,Elvis' Christmas Album,RCA,,,LP 12in 33 RPM,G,G,Seller grade: Good (G).,5.00,,,,Available,,Seller grade: good.,,C,Other,images/VB-0009.jpg
-VB-0010,2026-12-30,Various Artists,Greatest Hits,,,,LP 12in 33 RPM,G,G,Promotional sampler marked not for sale. Seller grade: G.,5.00,,,,Available,,Seller grade: G. Promotional sampler.,,C,Compilations,images/VB-0010.jpg
-VB-0011,2026-12-30,Various Artists,No Frills – Original Artists,,,,LP 12in 33 RPM,NM,NM,Seller grade: NM.,5.00,,,,Available,,Seller grade: NM.,,C,Compilations,images/VB-0011.jpg
-VB-0012,2026-12-30,Louis Clark / Royal Philharmonic Orchestra,The Best of Hooked on Classics,,,,LP 12in 33 RPM,NM,NM,Seller grade: NM.,5.00,,,,Available,,Seller grade: NM.,,C,Compilations,images/VB-0012.jpg
+SKU,Date Added,Artist,Title,Label,Catalog Number,Year,Format,Sleeve Grade,Media Grade,Condition Notes,Asking Price (CAD),Domestic Ship (CAD),US Ship (CAD),Intl Ship (CAD),Status,Listing URL,Notes,Crate #,Tier,Genre,Image URL,Featured
+VB-0001,2026-12-30,Iron Maiden,Powerslave,EMI,,,LP 12in 33 RPM,Mint shape,Mint shape,"First pressing club release with textured cover, mint shape.",120.00,,,,Available,,Seller grade: mint shape. 1st pressing EMI club release / textured cover.,,A,Metal,images/VB-0001.jpg,Yes
+VB-0002,2026-12-30,Venom,At War with Satan,Banzai Records,,,LP 12in 33 RPM,Mint,Mint,Mint. Banzai Records Canadian release.,160.00,,,,Available,,Seller grade: mint. Banzai.,,A,Metal,images/VB-0002.jpg,Yes
+VB-0003,2026-12-30,Black Sabbath,Vol 4,,,,LP 12in 33 RPM,VG+ to NM,VG+ to NM,Seller grade: VG+ to NM.,25.00,,,,Available,,Seller grade: VG+ to NM.,,B,Metal,images/VB-0003.jpg,
+VB-0004,2026-12-30,Rush,Caress of Steel,,,,LP 12in 33 RPM,Mint to NM,Mint to NM,Seller grade: mint to NM.,100.00,,,,Available,,Seller grade: mint to NM.,,A,Classic Rock,images/VB-0004.jpg,Yes
+VB-0005,2026-12-30,Rush,Signals,,,,LP 12in 33 RPM,Mint,Mint,Seller grade: mint.,100.00,,,,Available,,Seller grade: mint.,,A,Classic Rock,images/VB-0005.jpg,Yes
+VB-0006,2026-12-30,Cyndi Lauper,She's So Unusual,,,,LP 12in 33 RPM,NM to M,NM to M,Seller grade: NM to M.,40.00,,,,Available,,Seller grade: NM to M. Pop.,,A,Other,images/VB-0006.jpg,
+VB-0007,2026-12-30,Johnny Cash,Johnny Cash,Sun Records,,,LP 12in 33 RPM,Near Mint,Near Mint,Seller grade: near mint.,50.00,,,,Available,,Seller grade: near mint. Sun Records.,,A,Country,images/VB-0007.jpg,
+VB-0009,2026-12-30,Elvis Presley,Elvis' Christmas Album,RCA,,,LP 12in 33 RPM,G,G,Seller grade: Good (G).,5.00,,,,Available,,Seller grade: good.,,C,Other,images/VB-0009.jpg,
+VB-0010,2026-12-30,Various Artists,Greatest Hits,,,,LP 12in 33 RPM,G,G,Promotional sampler marked not for sale. Seller grade: G.,5.00,,,,Available,,Seller grade: G. Promotional sampler.,,C,Compilations,images/VB-0010.jpg,
+VB-0011,2026-12-30,Various Artists,No Frills – Original Artists,,,,LP 12in 33 RPM,NM,NM,Seller grade: NM.,5.00,,,,Available,,Seller grade: NM.,,C,Compilations,images/VB-0011.jpg,
+VB-0012,2026-12-30,Louis Clark / Royal Philharmonic Orchestra,The Best of Hooked on Classics,,,,LP 12in 33 RPM,NM,NM,Seller grade: NM.,5.00,,,,Available,,Seller grade: NM.,,C,Compilations,images/VB-0012.jpg,
+VB-0013,2026-12-30,The J. Geils Band,Freeze-Frame,,,,LP 12in 33 RPM,VG,VG,Seller grade: VG.,10.00,,,,Available,,Seller grade: VG.,,C,Classic Rock,images/VB-0013.jpg,

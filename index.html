@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
   <link rel="icon" href="data:,">
+  <script>try { if (localStorage.getItem("vinylbeat.theme") === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) {}</script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,6 +26,7 @@
       <nav class="nav">
         <a id="fbNav" href="https://www.facebook.com/" rel="noopener">Vinyl Beat Page</a>
         <a class="seller" href="./lister.html">Seller Lister</a>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to light mode">☀ Light mode</button>
         <button type="button" class="btn crate-btn" id="cartOpen">Crate <span id="cartCount">0</span></button>
       </nav>
     </div>
@@ -39,6 +41,18 @@
   </header>
 
   <main>
+    <section class="crate-flip" id="crateFlip" aria-roledescription="carousel" aria-labelledby="flipTitle" hidden>
+      <div class="flip-head">
+        <div><p class="flip-kicker">Hand-picked from the vault</p><h2 id="flipTitle">Crate Flip</h2></div>
+        <div class="flip-controls">
+          <span class="flip-swipe">Swipe to flip →</span>
+          <button type="button" class="flip-arrow" id="flipPrev" aria-label="Previous featured record" aria-controls="flipTrack">←</button>
+          <button type="button" class="flip-arrow" id="flipNext" aria-label="Next featured record" aria-controls="flipTrack">→</button>
+        </div>
+      </div>
+      <div class="flip-track" id="flipTrack" tabindex="0" aria-label="Featured records"></div>
+    </section>
+
     <nav class="crate-nav" id="genreNav" aria-label="Genre crates"></nav>
 
     <section class="toolbar" aria-label="Search and filters">
@@ -49,7 +63,8 @@
       <div class="filters">
         <label>Status
           <select id="statusFilter">
-            <option value="available" selected>Available</option>
+            <option value="available" selected>Browse all</option>
+            <option value="in-stock">Available only</option>
             <option value="all">All</option>
             <option value="sold">Sold</option>
           </select>
@@ -76,7 +91,9 @@
       </div>
       <p class="count" id="resultCount">Loading records…</p>
     </section>
-    <section id="grid" class="crate-stack" aria-live="polite"></section>
+    <section id="grid" class="crate-stack" aria-live="polite" aria-busy="true">
+      <div class="record-loader" role="status"><span class="loader-disc" aria-hidden="true"></span><span>Flipping through the crates…</span></div>
+    </section>
 
     <section class="ship-estimate" id="estimateShipping" aria-labelledby="estimateTitle">
       <div class="section-head">

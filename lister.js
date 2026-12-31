@@ -24,7 +24,7 @@
     "Format", "Sleeve Grade", "Media Grade", "Condition Notes",
     "Asking Price (CAD)", "Domestic Ship (CAD)", "US Ship (CAD)",
     "Intl Ship (CAD)", "Status", "Listing URL", "Notes", "Crate #", "Tier",
-    "Genre", "Image URL"
+    "Genre", "Image URL", "Featured"
   ];
   const GRADES = ["M", "NM", "VG+", "VG", "G+", "G", "P"];
   const FIELDS = ["artist", "title", "label", "catalog_number", "year", "format", "sleeve_grade", "media_grade", "condition_notes", "producer_note"];
@@ -369,10 +369,11 @@
       clean(rec.status) || "Available",
       clean(rec.listing_url),
       clean(rec.notes || rec.producer_note),
-      clean(rec.crate),
+      "", // Storage locations stay in the private ledger; never export them publicly.
       resolveTier(rec.tier, rec.price),
       clean(rec.genre),
-      clean(rec.image || rec.image_url)
+      clean(rec.image || rec.image_url),
+      /^(yes|y|true|1)$/i.test(clean(rec.featured)) ? "Yes" : ""
     ];
   }
 
