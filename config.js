@@ -25,7 +25,7 @@ window.VINYL_BEAT_CONFIG = {
 
   // Optional PayPal.Me handle, without the paypal.me/ prefix. Example: "vinylbeat"
   // Leave blank to fall back to "Request PayPal Invoice / Message Vinyl Beat".
-  paypalMeHandle: "",
+  paypalMeHandle: "studioquest",
 
   // Paste the exact Vinyl Beat Facebook Page URL here.
   facebookPageUrl: "https://www.facebook.com/beatmode204/",
