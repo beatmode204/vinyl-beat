@@ -676,17 +676,16 @@
       (!sold && isNewArrival(rec) ? '<span class="new-ribbon">New Arrival</span>' : "") +
       "</button>" +
       '<div class="vbody">' +
-      '<div class="badges"><span class="badge genre-badge">' + escapeHtml(genre) + '</span><span class="badge grade-badge">' + escapeHtml(gradeLabel) + "</span></div>" +
       "<h3>" + escapeHtml(rec.artist || "Unknown Artist") + "</h3>" +
       '<p class="album">' + escapeHtml(rec.title || "Unknown Title") + "</p>" +
       (note ? '<p class="note">' + escapeHtml(note) + "</p>" : "") +
       '<div class="cardfoot">' +
       '<p class="price">' + money(rec.price) + ' <span>CAD</span></p>' +
-      '<p class="sku">' + escapeHtml(rec.sku) + "</p>" +
+      '<span class="badge grade-badge" title="' + escapeHtml(gradeLabel) + '">' + escapeHtml(grade || "Ask") + "</span>" +
       "</div>" +
       '<div class="actions">' +
       '<button type="button" class="btn primary" data-buy="' + escapeHtml(rec.sku) + '" ' + (sold ? " disabled" : "") + '>' + (statusKind(rec) === "sold" ? "Sold" : "Buy Now") + '</button>' +
-      '<button type="button" class="btn" data-cart="' + escapeHtml(rec.sku) + '" ' + (sold ? " disabled" : "") + ">" + (inCart ? "In Crate ✓" : "+ Add to Crate") + "</button>" +
+      '<button type="button" class="btn crate-mini' + (inCart ? " in" : "") + '" data-cart="' + escapeHtml(rec.sku) + '" aria-label="' + (inCart ? "Remove from crate" : "Add to crate") + '" title="' + (inCart ? "In your crate" : "Add to crate") + '"' + (sold ? " disabled" : "") + ">" + (inCart ? "✓" : "+") + "</button>" +
       "</div></div></article>";
   }
 
@@ -715,7 +714,7 @@
       '<button type="button" class="crate-tab' + (state.view === "all" ? " active" : "") + '" data-view="all">All</button>'];
     groups.forEach(function (g) {
       const empty = g.records.length === 0;
-      chips.push('<button type="button" class="crate-tab' + (active === g.name ? " active" : "") + (empty ? " dim" : "") + '" data-section="' + escapeHtml(g.name) + '">' + escapeHtml(g.name) + ' <span>' + g.records.length + "</span></button>");
+      chips.push('<button type="button" class="crate-tab' + (active === g.name ? " active" : "") + (empty ? " dim" : "") + '" data-section="' + escapeHtml(g.name) + '">' + escapeHtml(g.name === "Compilations" ? "Comps" : g.name) + ' <span>' + g.records.length + "</span></button>");
     });
     nav.innerHTML = chips.join("");
   }
