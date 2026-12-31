@@ -171,7 +171,7 @@
 
   function facebookHref(config) {
     const c = config || cfg();
-    return safeLink(c.facebookPageUrl) || "https://www.facebook.com/beatmode204/";
+    return safeLink(c.facebookPageUrl) || "https://www.facebook.com/share/199FqZqnZf/";
   }
 
   function openingCrateHtml(config) {
@@ -694,7 +694,7 @@
     const body = count
       ? '<div class="grid">' + records.map(cardHtml).join("") + "</div>"
       : '<div class="crate-empty"><p>Crate filling up — message your wantlist</p>' +
-        '<a class="btn wantlist-btn" href="https://www.facebook.com/beatmode204/" target="_blank" rel="noopener" aria-label="Message your wantlist for ' + escapeHtml(group.name) + ' on Facebook">Message your wantlist</a></div>';
+        '<a class="btn wantlist-btn" href="https://www.facebook.com/share/199FqZqnZf/" target="_blank" rel="noopener" aria-label="Message your wantlist for ' + escapeHtml(group.name) + ' on Facebook">Message your wantlist</a></div>';
     return '<section class="crate-section' + (count ? "" : " is-empty") + '" id="section-' + escapeHtml(group.slug) + '" data-genre="' + escapeHtml(group.name) + '">' +
       '<header class="crate-divider"><h2>' + escapeHtml(group.name) + '</h2><span>' + count + (count === 1 ? " record" : " records") + "</span></header>" +
       body + "</section>";

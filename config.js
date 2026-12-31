@@ -28,7 +28,7 @@ window.VINYL_BEAT_CONFIG = {
   paypalMeHandle: "studioquest",
 
   // Paste the exact Vinyl Beat Facebook Page URL here.
-  facebookPageUrl: "https://www.facebook.com/beatmode204/",
+  facebookPageUrl: "https://www.facebook.com/share/199FqZqnZf/",
 
   // Buyer-facing shipping charges in CAD. Planning defaults, not live carrier quotes.
   // extraLpCanada is added for each additional LP in the same order.
@@ -59,7 +59,7 @@ window.VINYL_BEAT_CONFIG = {
     { name: "Spatial Studio", url: "https://spatial.beatmode.ca/", blurb: "Free in-browser spatial and translation studio for producers." },
     { name: "Spatial Studio v2.0 Offline Pro", url: "https://beatmode.gumroad.com/l/nqqcqa", blurb: "The offline Pro edition of Spatial Studio on Gumroad." },
     { name: "@BeatModeHQ on X", url: "https://x.com/BeatModeHQ", blurb: "Follow Beat Mode Canada for beats, drops, and studio news." },
-    { name: "Vinyl Beat on Facebook", url: "https://www.facebook.com/beatmode204/", blurb: "Weekly crate drops and claims on the Vinyl Beat Facebook Page." }
+    { name: "Vinyl Beat on Facebook", url: "https://www.facebook.com/share/199FqZqnZf/", blurb: "Weekly crate drops and claims on the Vinyl Beat Facebook Page." }
   ],
 
   // One-line Beat Mode plug the Seller Lister can add to posts.
