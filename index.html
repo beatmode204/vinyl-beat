@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f0f12">
+  <meta name="theme-color" content="#3b2718">
   <meta name="description" content="VINYL Beat — Rare Vinyl. Worldwide Crates. Curated by Big G, Vinyl Beat / Beat Mode Productions, Winnipeg, MB. We buy local collections.">
   <title>VINYL Beat — Rare Vinyl. Worldwide Crates.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -35,6 +39,8 @@
   </header>
 
   <main>
+    <nav class="crate-nav" id="genreNav" aria-label="Genre crates"></nav>
+
     <section class="toolbar" aria-label="Search and filters">
       <label class="search">
         <span class="sr">Search records</span>
@@ -70,13 +76,92 @@
       </div>
       <p class="count" id="resultCount">Loading records…</p>
     </section>
-    <section id="grid" class="grid" aria-live="polite"></section>
+    <section id="grid" class="crate-stack" aria-live="polite"></section>
 
-    <section style="max-width:900px;margin:3rem auto;padding:1.5rem 1rem;background:#111;border-radius:12px;border-left:4px solid #ffd700;color:#eee;">
-      <h2 style="color:#ffd700;margin-top:0;">We Buy Vinyl Collections</h2>
-      <p>Winnipeg local collections. Email details (approximate number of records, genres, condition, photos if available) for a quote. Local pickup available.</p>
-      <p><a href="mailto:beatmode204@gmail.com?subject=Vinyl%20collection%20quote%20(Winnipeg)" style="display:inline-block;background:#c8102e;color:#fff;padding:0.8rem 1.4rem;border-radius:8px;text-decoration:none;font-weight:700;">Email beatmode204@gmail.com</a></p>
+    <section class="ship-estimate" id="estimateShipping" aria-labelledby="estimateTitle">
+      <div class="section-head">
+        <p class="family-eyebrow">Canada Post tracked · estimate</p>
+        <h2 id="estimateTitle">Estimate shipping</h2>
+        <p class="section-lede">Pick a destination and how many records. The estimate is first record plus each additional record. <strong>Estimate — final quote confirmed by message before payment.</strong></p>
+      </div>
+      <div class="estimate-controls">
+        <label>Destination
+          <select id="estZone"></select>
+        </label>
+        <label>Records
+          <input id="estCount" type="number" min="1" max="12" value="1" inputmode="numeric">
+        </label>
+      </div>
+      <p class="estimate-result" id="estResult">Choose a destination to see an estimate.</p>
     </section>
+
+    <section class="buy-guide" id="howToBuy" aria-labelledby="howToBuyTitle">
+      <div class="section-head">
+        <p class="family-eyebrow">Winnipeg, MB · Direct &amp; low-risk</p>
+        <h2 id="howToBuyTitle">How to Buy &amp; Winnipeg Pickup</h2>
+        <p class="section-lede">Three simple ways to grab a record. Public Winnipeg pickup is the default. No street address is posted here.</p>
+      </div>
+      <div class="buy-grid">
+        <article class="buy-card">
+          <p class="buy-kicker">Default · Free</p>
+          <h3>Winnipeg Local Pickup</h3>
+          <p>Public Winnipeg meetup. Pay cash or Interac e-Transfer ($0 fee). Inspect the record in person before you pay.</p>
+          <p>Private North End crate-digging appointments are available by confirmed DM only. Exact details are shared privately after confirmation.</p>
+        </article>
+        <article class="buy-card">
+          <p class="buy-kicker">Canada · $0 payment fee</p>
+          <h3>Canada-Wide Direct Shipping</h3>
+          <p>Tracked Canada Post shipping, paid by Interac e-Transfer to <strong>gtmm204@gmail.com</strong> (Autodeposit). Combine multiple LPs in one mailer to save.</p>
+        </article>
+        <article class="buy-card">
+          <p class="buy-kicker">Tracked only</p>
+          <h3>USA &amp; Worldwide</h3>
+          <p>Tracked shipping, paid with PayPal Goods &amp; Services. Every $50+ CAD shipped pressing includes a quick pre-shipment play-test clip and a disc-outside-jacket packing photo before sealing.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="ship-policy" id="shippingPolicy" aria-labelledby="shippingPolicyTitle">
+      <div class="section-head">
+        <p class="family-eyebrow">Packing &amp; delivery</p>
+        <h2 id="shippingPolicyTitle">Shipping Policy</h2>
+      </div>
+      <ul class="policy-list">
+        <li>Winnipeg pickup is free, at a public meetup by default.</li>
+        <li>Paid orders ship by tracked Canada Post within 3 business days of payment.</li>
+        <li>Each record is packed with the disc removed from the jacket, cardboard stiffeners, and a sturdy LP mailer.</li>
+        <li>Shipping estimates are confirmed by message before payment.</li>
+        <li>USA and international orders ship tracked only.</li>
+        <li>Multiple records ship together, with combined shipping. Four or more records: message for a combined quote.</li>
+        <li>Local pickups are inspected in person and final. Shipping issues are handled directly with Big G.</li>
+      </ul>
+    </section>
+
+    <section class="buy-collections" id="buyCollections" aria-labelledby="buyCollectionsTitle">
+      <h2 id="buyCollectionsTitle">We Buy Vinyl Collections</h2>
+      <p>Winnipeg local collections. Email details (approximate number of records, genres, condition, photos if available) for a quote. Local pickup available.</p>
+      <p><a class="btn primary" href="mailto:beatmode204@gmail.com?subject=Vinyl%20collection%20quote%20(Winnipeg)">Email beatmode204@gmail.com</a></p>
+    </section>
+
+    <section class="musicianship" id="sellDonate" aria-labelledby="musicianshipTitle">
+      <div class="section-head">
+        <p class="family-eyebrow">Beat Mode Productions · Human musicianship</p>
+        <h2 id="musicianshipTitle">Human Musicianship &amp; Sell/Donate Your Vinyl</h2>
+      </div>
+      <p class="section-lede">Vinyl Beat is the analog side of Beat Mode: crate digging, real pressings, and listening that starts with the record in your hands. It grows out of Big G’s 20+ years in music production, audio engineering, and human musicianship under <a href="https://beatmode.ca/" rel="noopener">Beat Mode Productions</a> — keeping the people who played, sang, and recorded the music at the centre.</p>
+      <div class="donate-box">
+        <h3>Have Records to Sell or Donate in Winnipeg?</h3>
+        <p>Local collection buyouts, estate crates, and community vinyl donations. Message the Vinyl Beat Facebook Page, or copy the email below.</p>
+        <div class="btnrow">
+          <a class="btn primary" data-fb-link href="https://www.facebook.com/beatmode204/" target="_blank" rel="noopener">Message Vinyl Beat on Facebook</a>
+          <button type="button" class="btn" id="copyDonateEmail">Copy <span id="donateEmail">gtmm204@gmail.com</span></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="policy-bar" id="gradingPolicy" aria-label="Grading and returns">
+      <p>Every record is visually graded conservatively under the Goldmine standard (when in doubt, we grade down) and packed disc-outside-jacket in a sturdy LP mailer with cardboard stiffeners. Local pickups are inspected in person and final; any tracked-shipment issue is handled directly with Big G.</p>
+    </aside>
 
     <section class="family" id="familySection" aria-labelledby="familyTitle" hidden>
       <div class="family-head">
@@ -103,12 +188,8 @@
     </div>
     <div id="cartItems"></div>
     <label>Delivery
-      <select id="cartDelivery">
-        <option value="pickup">Winnipeg Local Pickup ($0)</option>
-        <option value="canada" selected>Canada Tracked Shipping</option>
-        <option value="usa">USA Tracked Shipping</option>
-        <option value="intl">Worldwide Tracked Shipping</option>
-      </select>
+      <select id="cartDelivery"></select>
+      <p class="hint">Estimate — final quote confirmed by message before payment.</p>
     </label>
     <dl class="totals">
       <div><dt>Records</dt><dd id="cartSubtotal">$0.00 CAD</dd></div>
@@ -128,10 +209,8 @@
       <ul id="checkoutItems" class="colist"></ul>
       <fieldset class="delivery">
         <legend>Delivery</legend>
-        <label><input type="radio" name="delivery" value="pickup"> Winnipeg Local Pickup ($0)</label>
-        <label><input type="radio" name="delivery" value="canada" checked> Canada Tracked Shipping</label>
-        <label><input type="radio" name="delivery" value="usa"> USA Tracked Shipping</label>
-        <label><input type="radio" name="delivery" value="intl"> Worldwide Tracked Shipping</label>
+        <div id="deliveryChoices"></div>
+        <p class="hint">Estimate — final quote confirmed by message before payment.</p>
       </fieldset>
       <dl class="totals">
         <div><dt>Records</dt><dd id="coSubtotal">$0.00 CAD</dd></div>
@@ -156,7 +235,7 @@
         </div>
       </div>
       <div id="panelPaypal" hidden>
-        <p class="paylead">USA & Worldwide</p>
+        <p class="paylead">USA &amp; Worldwide</p>
         <p>Amount: <strong id="ppAmount"></strong></p>
         <p class="hint" id="ppHint"></p>
         <div class="btnrow">
@@ -171,6 +250,12 @@
         <div class="co-family-links" id="checkoutFamilyLinks"></div>
       </div>
     </div>
+  </div>
+
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Larger cover">
+    <button type="button" class="btn small ghost" data-close-lightbox>Close</button>
+    <img id="lightboxImg" alt="">
+    <p id="lightboxCap"></p>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -144,6 +144,47 @@
     return /^EXAMPLE/i.test(clean(rec.sku)) || /example row/i.test(clean(rec.producer) + " " + clean(rec.notes));
   }
 
+  // Placeholder rows: SKU starts with EXAMPLE-, or Status is Sample.
+  function isPlaceholderRecord(rec) {
+    if (!rec) return false;
+    return /^EXAMPLE-/i.test(clean(rec.sku)) || clean(rec.status).toLowerCase() === "sample";
+  }
+
+  function showSampleRecords(config) {
+    const c = config || cfg();
+    return c.showSampleRecords === true;
+  }
+
+  function visibleCatalog(records, config) {
+    const list = Array.isArray(records) ? records : [];
+    if (showSampleRecords(config)) return list.slice();
+    return list.filter(function (rec) { return !isPlaceholderRecord(rec); });
+  }
+
+  function hasRealAvailable(records) {
+    return (records || []).some(function (rec) {
+      return !isPlaceholderRecord(rec) && statusKind(rec) === "available";
+    });
+  }
+
+  function facebookHref(config) {
+    const c = config || cfg();
+    return safeLink(c.facebookPageUrl) || "https://www.facebook.com/beatmode204/";
+  }
+
+  function openingCrateHtml(config) {
+    const fb = escapeHtml(facebookHref(config));
+    return '<article class="opening-crate" id="openingCrate">' +
+      '<p class="opening-kicker">Vinyl Beat · Winnipeg, MB</p>' +
+      "<h2>Opening Crate Drop Coming Soon — Winnipeg, MB</h2>" +
+      "<p>Real pressings from the Beat Mode vault are being graded and photographed now. Follow Vinyl Beat on Facebook for first dibs on Crate Drop #1, or message us with your wantlist.</p>" +
+      '<div class="opening-actions">' +
+      '<a class="btn primary" data-fb-link href="' + fb + '" target="_blank" rel="noopener">Follow on Facebook</a>' +
+      '<a class="btn" data-fb-link href="' + fb + '" target="_blank" rel="noopener">Message Wantlist / Early Dibs</a>' +
+      '<a class="btn" href="#sellDonate">Sell or Donate Vinyl</a>' +
+      "</div></article>";
+  }
+
   function statusKind(rec) {
     const s = clean(rec.status).toLowerCase();
     if (!s || s === "available" || s === "listed" || s === "queued" || s === "example") return "available";
@@ -166,37 +207,134 @@
     return u;
   }
 
-  function shippingFor(method, count, shipping) {
-    const s = Object.assign({}, DEFAULTS.shipping, shipping || {});
-    const n = Math.max(0, count | 0);
-    if (n === 0 || method === "pickup") return 0;
-    const base = method === "usa" ? num(s.usa) : method === "intl" ? num(s.intl) : num(s.canada);
-    const extra = Math.max(0, n - 1) * num(s.extraLpCanada);
-    return round2(base + extra);
+  const DEFAULT_GENRES = ["Classic Rock", "Metal", "Hip Hop", "Soundtracks", "Compilations", "Country", "Folk", "Jazz", "R&B & Soul", "Other"];
+  const DEFAULT_ZONES = [
+    { id: "pickup", label: "Winnipeg pickup — Free", first: 0, additional: 0 },
+    { id: "manitoba", label: "Manitoba", first: 18, additional: 4 },
+    { id: "west", label: "Prairies / West (SK, AB, BC)", first: 24, additional: 5 },
+    { id: "central", label: "Central (ON, QC)", first: 24, additional: 5 },
+    { id: "atlantic", label: "Atlantic & North", first: 28, additional: 5 },
+    { id: "usa", label: "USA (tracked)", first: 26, additional: 8 },
+    { id: "intl", label: "International (tracked)", first: 80, additional: 20 }
+  ];
+  const QUOTE_NOTE = "Estimate — final quote confirmed by message before payment";
+
+  function genreList(config) {
+    const c = config || cfg();
+    return Array.isArray(c.genres) && c.genres.length ? c.genres.slice() : DEFAULT_GENRES.slice();
   }
 
-  function orderTotals(items, method, shipping) {
+  function genreSlug(name) {
+    return clean(name).toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function normalizeGenre(value, config) {
+    const v = clean(value);
+    const list = genreList(config);
+    const hit = list.find(function (g) { return g.toLowerCase() === v.toLowerCase(); });
+    if (hit) return hit;
+    const slug = genreSlug(v);
+    const bySlug = list.find(function (g) { return genreSlug(g) === slug; });
+    return bySlug || "Other";
+  }
+
+  function groupByGenre(records, config) {
+    const list = genreList(config);
+    const groups = list.map(function (name) {
+      return { name: name, slug: genreSlug(name), records: [] };
+    });
+    const index = {};
+    groups.forEach(function (g, i) { index[g.name] = i; });
+    (records || []).forEach(function (rec) {
+      const name = normalizeGenre(rec.genre, config);
+      groups[index[name]].records.push(rec);
+    });
+    return groups;
+  }
+
+  function zoneList(source) {
+    if (Array.isArray(source)) return source;
+    if (source && Array.isArray(source.shippingZones)) return source.shippingZones;
+    const c = cfg();
+    if (Array.isArray(c.shippingZones) && c.shippingZones.length) return c.shippingZones;
+    return DEFAULT_ZONES;
+  }
+
+  function findZone(method, source) {
+    const zones = zoneList(source);
+    let id = clean(method) || "manitoba";
+    if (id === "canada") id = "atlantic";
+    return zones.find(function (z) { return z.id === id; }) || zones.find(function (z) { return z.id === "manitoba"; }) || zones[0];
+  }
+
+  function quoteThreshold(source) {
+    const c = source && source.shippingQuoteFrom ? source : cfg();
+    const n = num(c.shippingQuoteFrom);
+    return n > 0 ? n : 4;
+  }
+
+  function shippingQuote(method, count, source) {
+    const zone = findZone(method, source);
+    const n = Math.max(0, count | 0);
+    if (n === 0 || zone.id === "pickup") {
+      return { amount: 0, quoteRequired: false, zone: zone, count: n };
+    }
+    if (n >= quoteThreshold(source)) {
+      return { amount: null, quoteRequired: true, zone: zone, count: n };
+    }
+    const amount = round2(num(zone.first) + Math.max(0, n - 1) * num(zone.additional));
+    return { amount: amount, quoteRequired: false, zone: zone, count: n };
+  }
+
+  function shippingFor(method, count, source) {
+    const q = shippingQuote(method, count, source);
+    return q.quoteRequired ? null : q.amount;
+  }
+
+  function orderTotals(items, method, source) {
     const list = items || [];
     const subtotal = round2(list.reduce(function (sum, rec) { return sum + num(rec.price); }, 0));
-    const ship = shippingFor(method, list.length, shipping);
-    return { count: list.length, subtotal: subtotal, shipping: ship, total: round2(subtotal + ship) };
+    const q = shippingQuote(method, list.length, source);
+    const ship = q.quoteRequired ? null : q.amount;
+    return {
+      count: list.length,
+      subtotal: subtotal,
+      shipping: ship,
+      quoteRequired: q.quoteRequired,
+      zone: q.zone,
+      total: q.quoteRequired ? subtotal : round2(subtotal + ship)
+    };
   }
 
-  function separateShipping(items, method, shipping) {
+  function separateShipping(items, method, source) {
     const list = items || [];
-    if (!list.length || method === "pickup") return 0;
-    return round2(list.reduce(function (sum) { return sum + shippingFor(method, 1, shipping); }, 0));
+    if (!list.length || findZone(method, source).id === "pickup") return 0;
+    return round2(list.reduce(function (sum) {
+      const one = shippingFor(method, 1, source);
+      return sum + (one == null ? 0 : one);
+    }, 0));
   }
 
-  function deliveryLabel(method) {
-    if (method === "pickup") return "Winnipeg Local Pickup";
-    if (method === "usa") return "USA Tracked Shipping";
-    if (method === "intl") return "Worldwide Tracked Shipping";
-    return "Canada Tracked Shipping";
+  function deliveryLabel(method, source) {
+    const zone = findZone(method, source);
+    if (zone.id === "pickup") return "Winnipeg Local Pickup";
+    return zone.label;
+  }
+
+  function shipText(totals) {
+    if (!totals || totals.quoteRequired) return "Message for combined quote";
+    return money(totals.shipping) + " CAD";
+  }
+
+  function totalText(totals) {
+    if (!totals) return "$0.00 CAD";
+    if (totals.quoteRequired) return money(totals.subtotal) + " CAD + shipping quote";
+    return money(totals.total) + " CAD";
   }
 
   function defaultPayTab(method) {
-    return method === "usa" || method === "intl" ? "paypal" : "etransfer";
+    const id = findZone(method).id;
+    return id === "usa" || id === "intl" ? "paypal" : "etransfer";
   }
 
   function itemLabel(rec) {
@@ -221,12 +359,12 @@
 
   function etransferDetails(items, method, config) {
     const c = config || cfg();
-    const totals = orderTotals(items, method, c.shipping);
+    const totals = orderTotals(items, method, c);
     const email = configuredEmail(c);
     const memo = referenceMemo(items);
     const lines = [
       "Interac e-Transfer — Vinyl Beat",
-      "Amount: " + money(totals.total) + " CAD",
+      "Amount: " + totalText(totals),
       email ? "Send to: " + email : "Send to: Message Vinyl Beat for the e-Transfer address",
       "Message / memo: " + memo,
       "Delivery: " + deliveryLabel(method)
@@ -235,7 +373,7 @@
     else lines.push("The e-Transfer address is not published yet. Message Vinyl Beat on Facebook and we will send it.");
     return {
       email: email,
-      amount: totals.total,
+      amount: totals.quoteRequired ? null : totals.total,
       memo: memo,
       text: lines.join("\n"),
       configured: !!email
@@ -244,15 +382,17 @@
 
   function claimMessage(items, method, payMethod, config) {
     const c = config || cfg();
-    const totals = orderTotals(items, method, c.shipping);
+    const totals = orderTotals(items, method, c);
     const lines = ["Hi Vinyl Beat! I'd like to claim:"];
     (items || []).forEach(function (rec) {
       lines.push(itemLabel(rec) + " — " + money(rec.price) + " CAD");
     });
     lines.push("Delivery: " + deliveryLabel(method));
     lines.push("Records: " + money(totals.subtotal) + " CAD");
-    lines.push("Shipping: " + money(totals.shipping) + " CAD");
-    lines.push("Total: " + money(totals.total) + " CAD");
+    lines.push("Shipping: " + shipText(totals));
+    lines.push("Total: " + totalText(totals));
+    if (totals.quoteRequired) lines.push("Please confirm combined shipping before payment.");
+    else lines.push(QUOTE_NOTE + ".");
     lines.push(payMethod === "paypal" ? "I'll pay by PayPal." : "I'll pay by Interac e-Transfer.");
     lines.push("Please confirm this is still available.");
     lines.push(c.tagline || DEFAULTS.tagline);
@@ -269,14 +409,16 @@
   function paypalLink(items, method, config) {
     const handle = paypalHandle(config);
     if (!handle) return "";
-    const total = orderTotals(items, method, (config || cfg()).shipping).total;
+    const totals = orderTotals(items, method, config || cfg());
+    if (totals.quoteRequired) return "";
+    const total = totals.total;
     return "https://www.paypal.me/" + encodeURIComponent(handle) + "/" + total.toFixed(2) + "CAD";
   }
 
   function paypalInvoiceRequest(items, method, config) {
-    const totals = orderTotals(items, method, (config || cfg()).shipping);
+    const totals = orderTotals(items, method, config || cfg());
     return [
-      "Hi Vinyl Beat! Please send a PayPal invoice for " + money(totals.total) + " CAD.",
+      "Hi Vinyl Beat! Please send a PayPal invoice for " + totalText(totals) + ".",
       "Order: " + referenceMemo(items),
       "Delivery: " + deliveryLabel(method),
       "Thank you!"
@@ -318,11 +460,13 @@
     query: "",
     status: "available",
     genre: "",
+    section: "",
+    view: "grouped",
     format: "",
     grade: "",
     sort: "newest",
     checkoutItems: [],
-    delivery: "canada",
+    delivery: "manitoba",
     payTab: "etransfer",
     loadError: ""
   };
@@ -453,11 +597,13 @@
   function matches(rec) {
     if (state.status === "available" && statusKind(rec) !== "available") return false;
     if (state.status === "sold" && statusKind(rec) !== "sold") return false;
-    if (state.genre && clean(rec.genre) !== state.genre) return false;
+    if (state.section && normalizeGenre(rec.genre) !== state.section) return false;
+    if (state.genre && normalizeGenre(rec.genre) !== state.genre) return false;
     if (state.format && clean(rec.format) !== state.format) return false;
     if (state.grade) {
       const g = state.grade.toUpperCase();
-      if (clean(rec.sleeve).toUpperCase() !== g && clean(rec.media).toUpperCase() !== g) return false;
+      const grades = (clean(rec.sleeve) + " " + clean(rec.media)).toUpperCase();
+      if (grades.indexOf(g) === -1) return false;
     }
     const q = state.query.toLowerCase();
     if (!q) return true;
@@ -469,55 +615,111 @@
     const copy = list.slice();
     if (state.sort === "price-asc") copy.sort(function (a, b) { return a.price - b.price; });
     else if (state.sort === "price-desc") copy.sort(function (a, b) { return b.price - a.price; });
-    else copy.sort(function (a, b) { return clean(b.dateAdded).localeCompare(clean(a.dateAdded)) || clean(b.sku).localeCompare(clean(a.sku)); });
+    else copy.sort(function (a, b) { return clean(b.dateAdded).localeCompare(clean(a.dateAdded)) || clean(a.sku).localeCompare(clean(b.sku)); });
     return copy;
   }
 
-  function gradeBadge(label, grade) {
-    if (!clean(grade)) return "";
-    return '<span class="badge">' + escapeHtml(label) + " " + escapeHtml(grade) + "</span>";
+  function sellerGrade(rec) {
+    const sleeve = clean(rec.sleeve);
+    const media = clean(rec.media);
+    if (sleeve && media && sleeve !== media) return sleeve + " / " + media;
+    return sleeve || media || "";
   }
 
   function cardHtml(rec) {
     const img = safeImageUrl(rec.image) || placeholderSvg(rec);
     const inCart = state.cart.indexOf(rec.sku) !== -1;
     const sold = statusKind(rec) !== "available";
-    const meta = [rec.year, rec.format, rec.label, rec.catalog ? "Cat# " + rec.catalog : ""].filter(Boolean).join(" · ");
-    const note = clean(rec.notes);
-    const producer = clean(rec.producer).replace(/^EXAMPLE ROW[^.]*\.\s*/i, "");
+    const genre = normalizeGenre(rec.genre);
+    const grade = sellerGrade(rec);
+    let note = clean(rec.notes);
+    const gradeOnly = /^seller grade:\s*/i;
+    if (gradeOnly.test(note)) {
+      const rest = note.replace(gradeOnly, "").replace(/\.$/, "").trim();
+      if (!grade || rest.toLowerCase() === grade.toLowerCase() || rest.toLowerCase() === ("good (g)") && grade.toUpperCase() === "G") note = "";
+    }
+    const gradeLabel = grade ? "Seller grade: " + grade : "Grade on request — message for photos";
     return '<article class="vcard" data-sku="' + escapeHtml(rec.sku) + '">' +
-      '<div class="cover"><img src="' + escapeHtml(img) + '" alt="' + escapeHtml((rec.artist || "") + " – " + (rec.title || "")) + '" loading="lazy">' +
-      (isSample(rec) ? '<span class="sample">Sample</span>' : "") +
+      '<button type="button" class="cover" data-zoom="' + escapeHtml(rec.sku) + '" aria-label="View larger cover of ' + escapeHtml((rec.artist || "") + " – " + (rec.title || "")) + '">' +
+      '<span class="vinyl" aria-hidden="true"></span>' +
+      '<img src="' + escapeHtml(img) + '" alt="' + escapeHtml((rec.artist || "") + " – " + (rec.title || "")) + '">' +
       (sold ? '<span class="soldtag">' + escapeHtml(statusKind(rec) === "sold" ? "Sold" : "On hold") + "</span>" : "") +
-      "</div>" +
+      "</button>" +
       '<div class="vbody">' +
-      '<p class="sku">' + escapeHtml(rec.sku) + (rec.genre ? " · " + escapeHtml(rec.genre) : "") + "</p>" +
+      '<div class="badges"><span class="badge genre-badge">' + escapeHtml(genre) + '</span><span class="badge grade-badge">' + escapeHtml(gradeLabel) + "</span></div>" +
       "<h3>" + escapeHtml(rec.artist || "Unknown Artist") + "</h3>" +
       '<p class="album">' + escapeHtml(rec.title || "Unknown Title") + "</p>" +
-      '<p class="meta">' + escapeHtml(meta) + "</p>" +
-      '<div class="badges">' + gradeBadge("Sleeve", rec.sleeve) + gradeBadge("Media", rec.media) + "</div>" +
       (note ? '<p class="note">' + escapeHtml(note) + "</p>" : "") +
-      (producer && !/^EXAMPLE/i.test(producer) && !/^Sample listing/i.test(producer) ? '<p class="producer">Producer\'s Note: ' + escapeHtml(producer) + "</p>" : "") +
+      '<div class="cardfoot">' +
       '<p class="price">' + money(rec.price) + ' <span>CAD</span></p>' +
+      '<p class="sku">' + escapeHtml(rec.sku) + "</p>" +
+      "</div>" +
       '<div class="actions">' +
-      '<button type="button" class="btn primary" data-buy="' + escapeHtml(rec.sku) + '"' + (sold ? " disabled" : "") + ">Buy Now (e-Transfer / PayPal)</button>" +
+      '<button type="button" class="btn primary" data-buy="' + escapeHtml(rec.sku) + '"' + (sold ? " disabled" : "") + ">Buy Now</button>" +
       '<button type="button" class="btn" data-cart="' + escapeHtml(rec.sku) + '"' + (sold ? " disabled" : "") + ">" + (inCart ? "In Crate ✓" : "+ Add to Crate") + "</button>" +
       "</div></div></article>";
+  }
+
+  function sectionHtml(group, records) {
+    const count = records.length;
+    const body = count
+      ? '<div class="grid">' + records.map(cardHtml).join("") + "</div>"
+      : '<p class="crate-empty">Crate filling up — message your wantlist</p>';
+    return '<section class="crate-section' + (count ? "" : " is-empty") + '" id="section-' + escapeHtml(group.slug) + '" data-genre="' + escapeHtml(group.name) + '">' +
+      '<header class="crate-divider"><h2>' + escapeHtml(group.name) + '</h2><span>' + count + (count === 1 ? " record" : " records") + "</span></header>" +
+      body + "</section>";
+  }
+
+  function renderGenreNav() {
+    const nav = $("genreNav");
+    if (!nav) return;
+    const groups = groupByGenre(state.records.filter(function (rec) {
+      if (state.status === "available") return statusKind(rec) === "available";
+      if (state.status === "sold") return statusKind(rec) === "sold";
+      return true;
+    }));
+    const active = state.section || "";
+    const chips = ['<button type="button" class="crate-tab' + (active === "" && state.view === "grouped" ? " active" : "") + '" data-section="">All crates</button>',
+      '<button type="button" class="crate-tab' + (state.view === "all" ? " active" : "") + '" data-view="all">All</button>'];
+    groups.forEach(function (g) {
+      const empty = g.records.length === 0;
+      chips.push('<button type="button" class="crate-tab' + (active === g.name ? " active" : "") + (empty ? " dim" : "") + '" data-section="' + escapeHtml(g.name) + '">' + escapeHtml(g.name) + ' <span>' + g.records.length + "</span></button>");
+    });
+    nav.innerHTML = chips.join("");
   }
 
   function renderGrid() {
     const grid = $("grid");
     const list = sorted(state.records.filter(matches));
     $("resultCount").textContent = list.length + (list.length === 1 ? " record" : " records");
+    renderGenreNav();
     if (state.loadError) {
       grid.innerHTML = '<p class="empty">' + escapeHtml(state.loadError) + "</p>";
       return;
     }
-    if (!list.length) {
-      grid.innerHTML = '<p class="empty">No records match these filters.</p>';
+    if (!state.records.length) {
+      $("resultCount").textContent = "Opening crate drop coming soon";
+      grid.innerHTML = openingCrateHtml(cfg());
       return;
     }
-    grid.innerHTML = list.map(cardHtml).join("");
+    if (!list.length && (state.query || state.genre || state.format || state.grade || state.section)) {
+      grid.innerHTML = '<p class="empty">No records match these filters.</p>';
+      if (state.section) {
+        const groups = groupByGenre([]);
+        const g = groups.find(function (x) { return x.name === state.section; });
+        if (g) grid.innerHTML = sectionHtml(g, []);
+      }
+      return;
+    }
+    if (state.view === "all" && !state.section) {
+      grid.classList.add("flat");
+      grid.innerHTML = '<div class="grid">' + list.map(cardHtml).join("") + "</div>";
+      return;
+    }
+    grid.classList.remove("flat");
+    const groups = groupByGenre(list);
+    const shown = state.section ? groups.filter(function (g) { return g.name === state.section; }) : groups;
+    grid.innerHTML = shown.map(function (g) { return sectionHtml(g, g.records); }).join("");
   }
 
   function renderCart() {
@@ -532,16 +734,18 @@
           '<button type="button" class="btn small ghost" data-remove="' + escapeHtml(rec.sku) + '">Remove</button></div>';
       }).join("");
     }
-    const method = $("cartDelivery").value || "canada";
-    const totals = orderTotals(items, method, cfg().shipping);
-    const separate = separateShipping(items, method, cfg().shipping);
-    const saved = round2(Math.max(0, separate - totals.shipping));
+    const method = $("cartDelivery").value || "manitoba";
+    const totals = orderTotals(items, method, cfg());
+    const separate = separateShipping(items, method, cfg());
+    const saved = totals.quoteRequired ? 0 : round2(Math.max(0, separate - (totals.shipping || 0)));
     $("cartSubtotal").textContent = money(totals.subtotal) + " CAD";
-    $("cartShip").textContent = money(totals.shipping) + " CAD";
-    $("cartTotal").textContent = money(totals.total) + " CAD";
-    $("cartSave").textContent = items.length > 1 && saved > 0
-      ? "Combined shipping saves " + money(saved) + " CAD versus shipping each LP separately."
-      : items.length > 1 ? "Shipping is combined into one payment." : "Add another LP to combine shipping.";
+    $("cartShip").textContent = shipText(totals);
+    $("cartTotal").textContent = totalText(totals);
+    $("cartSave").textContent = totals.quoteRequired
+      ? "4 or more records: message for a combined shipping quote before payment."
+      : items.length > 1 && saved > 0
+      ? "Combined shipping saves " + money(saved) + " CAD versus shipping each LP separately. " + QUOTE_NOTE + "."
+      : QUOTE_NOTE + ".";
     $("cartCheckout").disabled = !items.length;
   }
 
@@ -554,7 +758,7 @@
 
   function openCheckout(items) {
     state.checkoutItems = items.slice();
-    const methods = state.delivery || "canada";
+    const methods = state.delivery || "manitoba";
     state.payTab = defaultPayTab(methods);
     $("checkout").hidden = false;
     $("scrim").hidden = false;
@@ -573,19 +777,19 @@
     const items = state.checkoutItems;
     const method = state.delivery;
     const c = cfg();
-    const totals = orderTotals(items, method, c.shipping);
+    const totals = orderTotals(items, method, c);
     $("checkoutItems").innerHTML = items.map(function (rec) {
       return "<li><span>" + escapeHtml(itemLabel(rec)) + "</span><strong>" + money(rec.price) + "</strong></li>";
     }).join("");
     $("coSubtotal").textContent = money(totals.subtotal) + " CAD";
-    $("coShip").textContent = money(totals.shipping) + " CAD";
-    $("coTotal").textContent = money(totals.total) + " CAD";
+    $("coShip").textContent = shipText(totals);
+    $("coTotal").textContent = totalText(totals);
     Array.prototype.forEach.call(document.querySelectorAll("[name=delivery]"), function (input) {
       input.checked = input.value === method;
     });
 
     const et = etransferDetails(items, method, c);
-    $("etAmount").textContent = money(et.amount) + " CAD";
+    $("etAmount").textContent = et.amount == null ? "Message for combined quote" : money(et.amount) + " CAD";
     $("etEmail").textContent = et.configured ? et.email : "Message Vinyl Beat for the e-Transfer address";
     $("etMemo").textContent = et.memo;
     $("etHint").textContent = et.configured
@@ -593,7 +797,7 @@
       : "The shop e-Transfer address is not set yet. Copy the claim message and send it to Vinyl Beat on Facebook. We will reply with the e-Transfer address.";
 
     const link = paypalLink(items, method, c);
-    $("ppAmount").textContent = money(totals.total) + " CAD";
+    $("ppAmount").textContent = totalText(totals);
     const ppBtn = $("ppOpen");
     if (link) {
       ppBtn.hidden = false;
@@ -631,6 +835,11 @@
     const fb = c.facebookPageUrl || "https://www.facebook.com/";
     $("fbNav").href = fb;
     $("fbFoot").href = fb;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fb-link]"), function (a) {
+      a.href = fb;
+    });
+    const donateEmail = $("donateEmail");
+    if (donateEmail && c.etransferEmail) donateEmail.textContent = c.etransferEmail;
   }
 
   async function loadInventory() {
@@ -639,7 +848,7 @@
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) throw new Error("Could not load inventory (" + res.status + ").");
       const text = await res.text();
-      state.records = recordsFromCsv(text);
+      state.records = visibleCatalog(recordsFromCsv(text), cfg());
       state.loadError = "";
       const known = {};
       state.records.forEach(function (r) { known[r.sku] = true; });
@@ -649,16 +858,126 @@
       state.records = [];
       state.loadError = "The catalog could not be loaded. If you opened this file directly, serve the folder over http, or check inventoryCsvUrl in config.js.";
     }
-    fillSelect("genreFilter", uniqueValues("genre"), "All genres");
+    fillSelect("genreFilter", genreList(cfg()), "All genres");
     fillSelect("formatFilter", uniqueValues("format"), "All formats");
     renderGrid();
     renderCart();
   }
 
+
+  function setSection(name, view) {
+    state.section = name || "";
+    state.view = view || "grouped";
+    state.genre = "";
+    if ($("genreFilter")) $("genreFilter").value = state.section;
+    renderGrid();
+  }
+
+  function applyHash() {
+    const hash = decodeURIComponent((location.hash || "").replace(/^#/, "")).toLowerCase();
+    if (!hash) return;
+    if (hash === "all") { setSection("", "all"); return; }
+    const hit = genreList(cfg()).find(function (g) { return genreSlug(g) === hash; });
+    if (hit) setSection(hit, "grouped");
+  }
+
+  function fillDeliveryControls() {
+    const zones = zoneList(cfg());
+    const cart = $("cartDelivery");
+    if (cart) {
+      const current = cart.value || "manitoba";
+      cart.innerHTML = zones.map(function (z) {
+        return '<option value="' + escapeHtml(z.id) + '">' + escapeHtml(z.label) + (z.id === "pickup" ? "" : " — est.") + "</option>";
+      }).join("");
+      cart.value = zones.some(function (z) { return z.id === current; }) ? current : "manitoba";
+    }
+    const box = $("deliveryChoices");
+    if (box) {
+      box.innerHTML = zones.map(function (z, i) {
+        const checked = z.id === (state.delivery || "manitoba") ? " checked" : "";
+        return '<label><input type="radio" name="delivery" value="' + escapeHtml(z.id) + '"' + checked + "> " + escapeHtml(z.label) + "</label>";
+      }).join("");
+    }
+    const est = $("estZone");
+    if (est) {
+      est.innerHTML = zones.map(function (z) {
+        return '<option value="' + escapeHtml(z.id) + '"' + (z.id === "manitoba" ? " selected" : "") + ">" + escapeHtml(z.label) + "</option>";
+      }).join("");
+    }
+  }
+
+  function renderEstimate() {
+    const out = $("estResult");
+    if (!out) return;
+    const zone = $("estZone") ? $("estZone").value : "manitoba";
+    const count = Math.max(1, parseInt($("estCount") && $("estCount").value, 10) || 1);
+    const q = shippingQuote(zone, count, cfg());
+    if (q.quoteRequired) {
+      out.textContent = "Message for combined quote. " + QUOTE_NOTE + ".";
+      return;
+    }
+    if (q.zone.id === "pickup") {
+      out.textContent = "Winnipeg pickup — Free.";
+      return;
+    }
+    const extra = count > 1 ? " (" + money(q.zone.first) + " first record + " + money(q.zone.additional) + " each additional)" : " (first record)";
+    out.textContent = money(q.amount) + " CAD" + extra + ". " + QUOTE_NOTE + ".";
+  }
+
+  function openLightbox(sku) {
+    const rec = findRecord(sku);
+    const box = $("lightbox");
+    if (!rec || !box) return;
+    $("lightboxImg").src = safeImageUrl(rec.image) || placeholderSvg(rec);
+    $("lightboxImg").alt = (rec.artist || "") + " – " + (rec.title || "");
+    $("lightboxCap").textContent = (rec.artist || "") + " – " + (rec.title || "") + " · " + rec.sku;
+    box.hidden = false;
+    document.body.classList.add("lock");
+  }
+
+  function closeLightbox() {
+    const box = $("lightbox");
+    if (!box || box.hidden) return;
+    box.hidden = true;
+    if (!$("cartPanel").classList.contains("open") && $("checkout").hidden) document.body.classList.remove("lock");
+  }
+
   function bind() {
     $("search").addEventListener("input", function () { state.query = $("search").value; renderGrid(); });
     $("statusFilter").addEventListener("change", function () { state.status = $("statusFilter").value; renderGrid(); });
-    $("genreFilter").addEventListener("change", function () { state.genre = $("genreFilter").value; renderGrid(); });
+    $("genreFilter").addEventListener("change", function () {
+      state.genre = "";
+      state.section = $("genreFilter").value;
+      state.view = "grouped";
+      renderGrid();
+    });
+    const genreNav = $("genreNav");
+    if (genreNav) {
+      genreNav.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-section], [data-view]");
+        if (!btn) return;
+        if (btn.getAttribute("data-view") === "all") {
+          setSection("", "all");
+          history.replaceState(null, "", "#all");
+          return;
+        }
+        const name = btn.getAttribute("data-section") || "";
+        setSection(name, "grouped");
+        history.replaceState(null, "", name ? "#" + genreSlug(name) : "#crates");
+      });
+    }
+    window.addEventListener("hashchange", applyHash);
+    ["estZone", "estCount"].forEach(function (id) {
+      const el = $(id);
+      if (el) el.addEventListener("input", renderEstimate);
+      if (el) el.addEventListener("change", renderEstimate);
+    });
+    const lightbox = $("lightbox");
+    if (lightbox) {
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox || e.target.closest("[data-close-lightbox]")) closeLightbox();
+      });
+    }
     $("formatFilter").addEventListener("change", function () { state.format = $("formatFilter").value; renderGrid(); });
     $("gradeFilter").addEventListener("change", function () { state.grade = $("gradeFilter").value; renderGrid(); });
     $("sortFilter").addEventListener("change", function () { state.sort = $("sortFilter").value; renderGrid(); });
@@ -666,7 +985,10 @@
     $("grid").addEventListener("click", function (e) {
       const buy = e.target.closest("[data-buy]");
       const add = e.target.closest("[data-cart]");
-      if (buy) {
+      const zoom = e.target.closest("[data-zoom]");
+      if (zoom) {
+        openLightbox(zoom.getAttribute("data-zoom"));
+      } else if (buy) {
         const rec = findRecord(buy.getAttribute("data-buy"));
         if (rec) openCheckout([rec]);
       } else if (add) {
@@ -695,7 +1017,7 @@
     $("cartCheckout").addEventListener("click", function () {
       const items = cartRecords();
       if (!items.length) return;
-      state.delivery = $("cartDelivery").value || "canada";
+      state.delivery = $("cartDelivery").value || "manitoba";
       openCart(false);
       openCheckout(items);
     });
@@ -724,8 +1046,15 @@
       copyText(paypalInvoiceRequest(state.checkoutItems, state.delivery, cfg()), "PayPal invoice request copied");
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { closeCheckout(); openCart(false); }
+      if (e.key === "Escape") { closeCheckout(); openCart(false); closeLightbox(); }
     });
+    const copyDonate = $("copyDonateEmail");
+    if (copyDonate) {
+      copyDonate.addEventListener("click", function () {
+        const email = clean(cfg().etransferEmail) || "gtmm204@gmail.com";
+        copyText(email, "Email copied");
+      });
+    }
   }
 
   function initUI() {
@@ -733,8 +1062,10 @@
     applyBranding();
     renderEcosystem();
     state.cart = loadCart();
+    fillDeliveryControls();
     bind();
-    loadInventory();
+    renderEstimate();
+    loadInventory().then(function () { applyHash(); });
   }
 
   return {
@@ -744,6 +1075,12 @@
     recordsFromCsv: recordsFromCsv,
     normalizeInventoryUrl: normalizeInventoryUrl,
     shippingFor: shippingFor,
+    shippingQuote: shippingQuote,
+    groupByGenre: groupByGenre,
+    genreList: genreList,
+    genreSlug: genreSlug,
+    normalizeGenre: normalizeGenre,
+    sellerGrade: sellerGrade,
     orderTotals: orderTotals,
     separateShipping: separateShipping,
     referenceMemo: referenceMemo,
@@ -753,6 +1090,11 @@
     paypalInvoiceRequest: paypalInvoiceRequest,
     statusKind: statusKind,
     isSample: isSample,
+    isPlaceholderRecord: isPlaceholderRecord,
+    showSampleRecords: showSampleRecords,
+    visibleCatalog: visibleCatalog,
+    hasRealAvailable: hasRealAvailable,
+    openingCrateHtml: openingCrateHtml,
     defaultPayTab: defaultPayTab,
     placeholderSvg: placeholderSvg,
     initUI: initUI,

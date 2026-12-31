@@ -13,6 +13,9 @@ window.VINYL_BEAT_CONFIG = {
   // A normal "anyone with the link can view" share link also works; the shop converts it to CSV.
   inventoryCsvUrl: "./inventory.csv",
 
+  // Set to true to preview EXAMPLE-* sample records locally.
+  showSampleRecords: false,
+
   // Interac e-Transfer address buyers should send payment to.
   // Leave blank until you choose the address. Do not invent one.
   // While blank, checkout tells the buyer to message Vinyl Beat for the e-Transfer address.
@@ -30,6 +33,23 @@ window.VINYL_BEAT_CONFIG = {
   // Buyer-facing shipping charges in CAD. Planning defaults, not live carrier quotes.
   // extraLpCanada is added for each additional LP in the same order.
   shipping: { pickup: 0, canada: 22, usa: 25, intl: 60, extraLpCanada: 3 },
+
+  // Genre crate sections, in display order. Empty sections stay visible.
+  genres: ["Classic Rock", "Metal", "Hip Hop", "Soundtracks", "Compilations", "Country", "Folk", "Jazz", "R&B & Soul", "Other"],
+
+  // Shipping estimates in CAD: first record, then each additional record.
+  // Rounded up from Canada Post counter rates to cover tax and the LP mailer.
+  // 4 or more records: buyer is asked to message for a combined quote.
+  shippingQuoteFrom: 4,
+  shippingZones: [
+    { id: "pickup", label: "Winnipeg pickup — Free", first: 0, additional: 0 },
+    { id: "manitoba", label: "Manitoba", first: 18, additional: 4 },
+    { id: "west", label: "Prairies / West (SK, AB, BC)", first: 24, additional: 5 },
+    { id: "central", label: "Central (ON, QC)", first: 24, additional: 5 },
+    { id: "atlantic", label: "Atlantic & North", first: 28, additional: 5 },
+    { id: "usa", label: "USA (tracked)", first: 26, additional: 8 },
+    { id: "intl", label: "International (tracked)", first: 80, additional: 20 }
+  ],
   // Beat Mode family links shown in the "Part of the Beat Mode Family" strip,
   // the checkout "Explore Beat Mode" footer, and the printable mailer insert slips.
   // Only include links you have checked are live. Remove an entry to hide it.

@@ -658,6 +658,40 @@
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   }
 
+
+  const GENRE_RULES = [
+    { genre: "Soundtracks", words: ["soundtrack", "ost", "motion picture", "original score"] },
+    { genre: "Compilations", words: ["greatest hits", "best of", "original artists", "sampler", "various", "compilation", " hits"] },
+    { genre: "Metal", words: ["iron maiden", "venom", "black sabbath", "sabbath", "metallica", "slayer", "megadeth", "judas priest", "motorhead", "anthrax"] },
+    { genre: "Classic Rock", words: ["rush", "led zeppelin", "zeppelin", "pink floyd", "floyd", "eagles", "the who", "beatles", "rolling stones", "ac/dc", "queen", "deep purple"] },
+    { genre: "Country", words: ["johnny cash", "cash", "haggard", "parton", "willie nelson", "nelson", "waylon", "conway twitty"] },
+    { genre: "Hip Hop", words: ["hip hop", "hip-hop", "rapper"] },
+    { genre: "Folk", words: ["folk", "bob dylan"] },
+    { genre: "Jazz", words: ["jazz", "miles davis", "coltrane"] },
+    { genre: "R&B & Soul", words: ["rhythm and blues", "r&b", "soul", "motown", "funk"] }
+  ];
+
+  function suggestGenre(artist, title, label) {
+    const hay = (" " + clean(artist) + " " + clean(title) + " " + clean(label) + " ").toLowerCase();
+    for (let i = 0; i < GENRE_RULES.length; i++) {
+      const rule = GENRE_RULES[i];
+      for (let j = 0; j < rule.words.length; j++) {
+        if (hay.indexOf(rule.words[j]) !== -1) return rule.genre;
+      }
+    }
+    return "Other";
+  }
+
+
+  function autoFillGenre(force) {
+    const sel = $("genre");
+    if (!sel) return;
+    if (!force && sel.dataset.manual === "1") return;
+    const guess = suggestGenre($("artist").value, $("title").value, $("label").value);
+    sel.value = guess;
+    if ($("genreHint")) $("genreHint").textContent = "Suggested crate: " + guess + ". Change it if needed.";
+  }
+
   function readForm() {
     const price = $("price").value;
     const tierSel = $("tier").value;
@@ -675,7 +709,8 @@
       price: price,
       crate: $("crate").value,
       tier: tierSel === "auto" ? tierFromPrice(price) : tierSel,
-      sku: $("sku").value
+      sku: $("sku").value,
+      genre: $("genre") ? $("genre").value : ""
     };
   }
 
@@ -941,6 +976,7 @@
       return;
     }
     fillFields(parsed.fields);
+    autoFillGenre(true);
     $("pasteStatus").textContent = "Filled from " + (parsed.source === "json" ? "JSON" : "Key: Value lines") + ". Check the fields before posting.";
   }
 
@@ -970,6 +1006,7 @@
       price: round2(num(rec.price)),
       crate: clean(rec.crate),
       tier: resolveTier($("tier").value, rec.price),
+      genre: clean(rec.genre) || suggestGenre(rec.artist, rec.title, rec.label),
       status: "Queued",
       ship_ca: SHIP.ca,
       ship_us: SHIP.us,
@@ -1127,6 +1164,10 @@
     $("copyPromptBtn").addEventListener("click", function () { copyText(EXTRACTION_PROMPT, "Grok vision prompt copied"); });
     $("applyPasteBtn").addEventListener("click", applyPaste);
 
+    ["artist", "title", "label"].forEach(function (id) {
+      if ($(id)) $(id).addEventListener("input", function () { autoFillGenre(false); renderOutputs(); });
+    });
+    if ($("genre")) $("genre").addEventListener("change", function () { $("genre").dataset.manual = "1"; });
     $("copyTitleBtn").addEventListener("click", function () { copyText(marketplaceTitle(readForm()), "Title copied"); });
     $("copyBodyBtn").addEventListener("click", function () { copyText(marketplaceBody(readForm(), { crossPromo: promoOn("market") }), "Description copied"); });
     $("copyAllBtn").addEventListener("click", function () { copyText(singleMarketplacePost(readForm(), { crossPromo: promoOn("market") }), "Title and description copied"); });
@@ -1189,6 +1230,7 @@
     paypalFee: paypalFee,
     parseAiResult: parseAiResult,
     normalizeExtracted: normalizeExtracted,
+    suggestGenre: suggestGenre,
     geminiRequest: geminiRequest,
     openaiRequest: openaiRequest,
     normalizeEndpoint: normalizeEndpoint,
