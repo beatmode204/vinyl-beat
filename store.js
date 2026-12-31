@@ -22,7 +22,7 @@
     shipping: { pickup: 0, canada: 22, usa: 25, intl: 60, extraLpCanada: 3 }
   };
   const CART_KEY = "vinylbeat.crate.cart.v1";
-  const SIGNATURE = "Big G — Vinyl Beat / Beat Mode Productions (Winnipeg, MB)";
+  const SIGNATURE = "Big G — Vinyl Beat Vault (Winnipeg, MB)";
 
   function cfg() {
     const raw = (typeof window !== "undefined" && window.VINYL_BEAT_CONFIG) || {};
@@ -179,7 +179,7 @@
     return '<article class="opening-crate" id="openingCrate">' +
       '<p class="opening-kicker">Vinyl Beat · Winnipeg, MB</p>' +
       "<h2>Opening Crate Drop Coming Soon — Winnipeg, MB</h2>" +
-      "<p>Real pressings from the Beat Mode vault are being graded and photographed now. Follow Vinyl Beat on Facebook for first dibs on Crate Drop #1, or message us with your wantlist.</p>" +
+      "<p>Real pressings from the Vinyl Beat Vault are being graded and photographed now. Follow Vinyl Beat on Facebook for first dibs on Crate Drop #1, or message us with your wantlist.</p>" +
       '<div class="opening-actions">' +
       '<a class="btn primary" data-fb-link href="' + fb + '" target="_blank" rel="noopener">Follow on Facebook</a>' +
       '<a class="btn" data-fb-link href="' + fb + '" target="_blank" rel="noopener">Message Wantlist / Early Dibs</a>' +
